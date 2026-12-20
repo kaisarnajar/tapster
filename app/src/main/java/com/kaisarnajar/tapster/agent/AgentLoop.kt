@@ -216,7 +216,9 @@ class AgentLoop(
                 if (action is AgentAction.SetSlider && outcome.ok) sliderNote(target, after)?.let { notes += it }
                 // With the keyboard still up, the list under the field is suggestions, not results.
                 if (action is AgentAction.Type && action.submit && outcome.ok && changed && !after.parsed.keyboardVisible) {
-                    notes += "You submitted \"${action.text}\". If results for it are showing, the search is done: reply done."
+                    notes += if (WEB_ADDRESS.matches(action.text.trim()))
+                        "You opened \"${action.text}\" and its page is showing. If the task was to open it, reply done; don't type it again."
+                    else "You submitted \"${action.text}\". If results for it are showing, the search is done: reply done."
                 }
                 if (action is AgentAction.Tap && obs.parsed.packageName == TaskHints.SYSTEM_UI) tappedInQuickSettings = true
 
