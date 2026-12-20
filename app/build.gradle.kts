@@ -112,6 +112,9 @@ dependencies {
     // On-device model (Gemma on LiteRT-LM).
     implementation(libs.litertlm.android)
 
+    // Claude over the API (optional provider).
+    implementation(libs.anthropic.java)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.ui.tooling)
