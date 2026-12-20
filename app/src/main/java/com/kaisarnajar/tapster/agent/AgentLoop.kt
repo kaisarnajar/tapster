@@ -206,7 +206,8 @@ class AgentLoop(
                 history += StepMemory(step, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), resultText)
                 current = after
                 if (action is AgentAction.Tap && outcome.ok) (stateChangeNote(target, after) ?: labelChangeNote(target, after))?.let { notes += it }
-                if (action is AgentAction.Type && action.submit && outcome.ok && changed) {
+                // With the keyboard still up, the list under the field is suggestions, not results.
+                if (action is AgentAction.Type && action.submit && outcome.ok && changed && !after.parsed.keyboardVisible) {
                     notes += "You submitted \"${action.text}\". If results for it are showing, the search is done: reply done."
                 }
                 if (action is AgentAction.Tap && obs.parsed.packageName == TaskHints.SYSTEM_UI) tappedInQuickSettings = true
