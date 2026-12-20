@@ -103,9 +103,11 @@ object TreeCapture {
         )
     }
 
+    /** Status and navigation bars, and slim handles like Samsung's edge panel. */
     private fun isBar(w: AccessibilityWindowInfo, screen: Bounds): Boolean {
         val r = Rect().also(w::getBoundsInScreen)
-        return r.height() < screen.height / 8
+        val area = r.width().toLong() * r.height()
+        return r.height() < screen.height / 8 || r.width() < screen.width / 6 || area < screen.width.toLong() * screen.height / 20
     }
 
     private fun typeName(type: Int) = when (type) {
