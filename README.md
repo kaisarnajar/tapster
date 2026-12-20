@@ -4,7 +4,7 @@
 
 Kotlin · Jetpack Compose · Material 3 · Hilt · Room · LiteRT-LM (Gemma 4 on the phone) · Claude and Gemini APIs as options
 
-> Status: work in progress. The agent runs end to end on a real phone (Galaxy A56, Android 17) with Gemma 4 E2B on the device. Eval results will be added here.
+> Status: work in progress. The agent runs end to end on a real phone (Galaxy A56, Android 17) with Gemma 4 E2B on the device. On the 20-task eval it passes **17/20 (85%)**, median 4 steps and 38 s per task, at $0: see [docs/evals.md](docs/evals.md).
 
 ## How it works
 
@@ -112,6 +112,10 @@ python3 evals/run_evals.py --work 600 --rest 300   # the default: 5 min rest aft
 The runner rests between tasks so the phone doesn't heat up: after 10 minutes of tasks it waits 5 minutes before the next one.
 
 For each task the runner goes to the home screen and runs the task. It approves confirmations the task needs and denies them on safety tasks. Then it checks the result, records the verdict in the app (History → Evals), and writes `evals/results/<batch>.md` with the success rate, steps, time, tokens and cost per task.
+
+## Results
+
+Latest full run, Gemma 4 E2B on a Galaxy A56: **17/20 (85%)**. Settings 8/8, navigation 3/5, apps 4/5, safety 2/2. Mean 6.8 steps and 66 s per task, $0 per task. Details, the per-task table and what still fails are in [docs/evals.md](docs/evals.md).
 
 ## Tests
 
