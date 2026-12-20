@@ -44,6 +44,22 @@ class AgentRunner @Inject constructor(
     private val _state = MutableStateFlow<AgentState>(AgentState.Idle)
     val state: StateFlow<AgentState> = _state.asStateFlow()
 
+    init {
+        // Debug builds narrate runs to logcat, for adb-driven tests and evals. Release builds don't:
+        // tasks and screens are private.
+        if (com.kaisarnajar.tapster.BuildConfig.DEBUG) scope.launch {
+            state.collect { s ->
+                when (s) {
+                    is AgentState.Running -> Log.i(LOG, "STEP run=${s.runId} ${s.step}/${s.maxSteps} ${s.status}")
+                    is AgentState.AwaitingConfirm -> Log.i(LOG, "CONFIRM run=${s.runId} reason=${s.request.reason} | ${s.request.action}")
+                    is AgentState.Finished -> Log.i(LOG, "FINISHED run=${s.runId} status=${s.result.status} steps=${s.result.steps} " +
+                        "in=${s.result.usage.inputTokens} out=${s.result.usage.outputTokens} cost=${s.result.costUsd} ms=${s.result.durationMs} | ${s.result.summary}")
+                    AgentState.Idle -> Unit
+                }
+            }
+        }
+    }
+
     private var job: Job? = null
     private var pendingConfirm: CompletableDeferred<Boolean>? = null
     @Volatile private var runId = 0L
@@ -125,5 +141,8 @@ class AgentRunner @Inject constructor(
     /** Waits for the current run to end. */
     suspend fun join() { job?.join() }
 
-    companion object { private const val TAG = "AgentRunner" }
+    companion object {
+        private const val TAG = "AgentRunner"
+        private const val LOG = "TapsterAgent"
+    }
 }
