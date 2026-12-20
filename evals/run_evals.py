@@ -56,8 +56,8 @@ def broadcast(cmd, **extras):
     adb(*args)
 
 
-def logcat_lines(tags=("TapsterAgent", "TapsterDebug")):
-    out = adb("logcat", "-d", "-v", "raw", "-s", *[f"{t}:I" for t in tags])
+def logcat_lines(tags=("TapsterAgent", "TapsterDebug"), stamped=False):
+    out = adb("logcat", "-d", "-v", "time" if stamped else "raw", "-s", *[f"{t}:I" for t in tags])
     return [l for l in out.splitlines() if l and not l.startswith("---------")]
 
 
@@ -88,11 +88,15 @@ def run_task(t, batch, timeout_s):
     broadcast("run", task=t["task"])
     started = time.time()
     confirms, run_id, finished, refused = [], None, None, None
-    seen = 0
+    seen = set()
     while time.time() - started < timeout_s:
         time.sleep(1)
-        lines = logcat_lines()
-        for line in lines[seen:]:
+        # Timestamped lines, so each one is handled once however often logcat is read.
+        for stamped in logcat_lines(stamped=True):
+            if stamped in seen:
+                continue
+            seen.add(stamped)
+            line = stamped.split(": ", 1)[1] if ": " in stamped else stamped
             if line.startswith("REFUSED"):
                 refused = line
             m = re.match(r"CONFIRM run=(\d+) reason=(.*?) \| (.*)", line)
@@ -109,7 +113,6 @@ def run_task(t, batch, timeout_s):
                     "output_tokens": int(m.group(5)), "cost_usd": float(m.group(6)),
                     "seconds": int(m.group(7)) / 1000.0, "summary": m.group(8),
                 }
-        seen = len(lines)
         if finished or refused:
             break
     if not finished:
