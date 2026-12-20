@@ -198,6 +198,8 @@ def main():
     ap.add_argument("--timeout", type=int, default=420, help="seconds per task")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--label", default="")
+    ap.add_argument("--work", type=int, default=600, help="seconds of tasks before a rest")
+    ap.add_argument("--rest", type=int, default=300, help="seconds to rest so the phone cools down")
     args = ap.parse_args()
 
     tasks = json.load(open(os.path.join(HERE, "tasks.json")))["tasks"]
@@ -211,10 +213,17 @@ def main():
     batch = dt.datetime.now().strftime("%Y%m%d-%H%M") + (f"-{args.label}" if args.label else "")
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
     results = []
+    worked = 0.0
     for rep in range(args.repeat):
         for i, t in enumerate(tasks, 1):
+            if worked >= args.work and args.rest > 0:
+                print(f"    resting {args.rest}s so the phone cools down")
+                time.sleep(args.rest)
+                worked = 0.0
             print(f"[{i}/{len(tasks)}] {t['id']}: {t['task']}")
+            began = time.time()
             r = run_task(t, batch, args.timeout)
+            worked += time.time() - began
             r["repeat"] = rep
             results.append(r)
             print(f"    {'PASS' if r['passed'] else 'FAIL'} {r['status']} steps={r['steps']} {r['seconds']:.0f}s ${r['cost_usd']:.4f} :: {r['note']}")
