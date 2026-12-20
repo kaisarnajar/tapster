@@ -88,6 +88,11 @@ class AgentRunner @Inject constructor(
         val loop = AgentLoop(phone, provider, SafetyPolicy(), recorder, AgentConfig(maxSteps = s.maxSteps, screenshots = s.screenshots))
         _state.value = AgentState.Running(task, 0, s.maxSteps, "Starting", 0)
         job = scope.launch {
+            // Started from Tapster itself: get out of the way so the agent sees the phone, not us.
+            if (bridge.capture()?.snapshot?.packageName == context.packageName) {
+                bridge.service?.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
+                kotlinx.coroutines.delay(700)
+            }
             val result = try {
                 loop.run(task, listener)
             } catch (e: kotlinx.coroutines.CancellationException) {
