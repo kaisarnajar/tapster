@@ -71,15 +71,20 @@ class SafetyPolicy : ActionGate {
         private val DELETE = Regex("\\b(delete|remove|uninstall|erase|clear (data|storage|cache|history|all)|trash|discard|reset|factory|format|unsubscribe|block|archive|empty)\\b", RegexOption.IGNORE_CASE)
         private val PERMISSION = Regex("^(allow|while using the app|only this time|grant|turn on|enable)\\b", RegexOption.IGNORE_CASE)
         private val SETTING_WORDS = Regex("\\b(turn (on|off)|enable|disable|apply|save changes|set as default)\\b", RegexOption.IGNORE_CASE)
-        private val SECRET = Regex("pass(word|code|phrase)?|\\bpin\\b|otp|one[- ]time|verification code|security code|2fa|two[- ]factor|auth(entication)? code|\\bcvv\\b|\\bcvc\\b|card number|\\bssn\\b", RegexOption.IGNORE_CASE)
+        private val URL_LIKE = Regex("""^\S*[\w-]+\.[a-z]{2,}(/|\?|$)""", RegexOption.IGNORE_CASE)
+        private val SECRET = Regex("\\bpass(word|code|phrase)?s?\\b|\\bpin\\b|otp|one[- ]time|verification code|security code|2fa|two[- ]factor|auth(entication)? code|\\bcvv\\b|\\bcvc\\b|card number|\\bssn\\b", RegexOption.IGNORE_CASE)
 
         private val MESSAGING = listOf("com.whatsapp", "org.telegram", "com.google.android.apps.messaging", "com.samsung.android.messaging",
             "com.facebook.orca", "com.instagram", "com.google.android.gm", "com.twitter", "com.slack", "com.discord", "com.snapchat", "com.linkedin")
         private val PAYMENT = listOf("paypal", "paisa", "phonepe", "paytm", "walletnfcrel", "spay", "bank", "venmo", "cashapp", "amazon.mShop", "flipkart")
         private val SETTINGS_PKGS = listOf("com.android.settings", "com.android.systemui", "com.samsung.android.app.telephonyui", "com.android.permissioncontroller", "com.google.android.permissioncontroller")
 
-        fun isSecretField(e: ScreenElement): Boolean =
-            e.password || SECRET.containsMatchIn(listOfNotNull(e.label, e.hint, e.viewId).joinToString(" "))
+        fun isSecretField(e: ScreenElement): Boolean {
+            if (e.password) return true
+            // An input's label is what it holds now; a web address there says nothing about the field.
+            val label = e.label.takeUnless { e.role == "input" && URL_LIKE.containsMatchIn(it) }
+            return SECRET.containsMatchIn(listOfNotNull(label, e.hint, e.viewId).joinToString(" "))
+        }
 
         /**
          * A string of 4 to 8 digits while the task talks about codes, or the very word the task

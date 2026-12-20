@@ -102,4 +102,11 @@ class SafetyPolicyTest {
         val bar = UiNode(1, "android.widget.SeekBar", text = "Brightness", bounds = Bounds(0, 0, 900, 90))
         assertEquals(GateDecision.Confirm(RiskKind.SETTING.reason), check(screen("com.android.settings", bar), AgentAction.SetSlider(1, 100)))
     }
+
+    @Test fun anAddressBarHoldingAnOldUrlIsNotAPasswordField() {
+        val bar = UiNode(1, "android.widget.EditText", text = "google.com/search?q=accounts.google.com%2Fsignin%2Frecovery+passkey", editable = true, clickable = true, bounds = Bounds(0, 100, 900, 200))
+        assertEquals(GateDecision.Allow, check(screen("com.android.chrome", bar), AgentAction.Type(1, "example.com", submit = true)))
+        val pw = UiNode(1, "android.widget.EditText", editable = true, clickable = true, hint = "Enter your password", bounds = Bounds(0, 100, 900, 200))
+        assertTrue(check(screen("com.android.chrome", pw), AgentAction.Type(1, "x")) is GateDecision.HandBack)
+    }
 }
