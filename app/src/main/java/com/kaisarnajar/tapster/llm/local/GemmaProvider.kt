@@ -117,20 +117,36 @@ class GemmaProvider @Inject constructor(
                 enableResponseFormat = constrained
             )
         )
+        // A reply is one small JSON object. Cap its length, and cancel a generation that still
+        // runs past the deadline (a small model can loop on a token forever otherwise).
+        val timedOut = java.util.concurrent.atomic.AtomicBoolean(false)
+        val watchdog = Thread {
+            try {
+                Thread.sleep(REPLY_DEADLINE_MS)
+                timedOut.set(true)
+                Log.w(TAG, "Reply took over ${REPLY_DEADLINE_MS / 1000} s; cancelling it")
+                conversation.cancelProcess()
+            } catch (_: InterruptedException) {
+            }
+        }.apply { isDaemon = true; start() }
         try {
             val reply = if (constrained) {
                 try {
-                    conversation.sendMessage(message, responseFormat = ResponseFormat.json(ActionSchema.jsonSchema()))
+                    conversation.sendMessage(message, maxOutputToken = MAX_REPLY_TOKENS,
+                        responseFormat = ResponseFormat.json(ActionSchema.jsonSchema()))
                 } catch (e: Exception) {
+                    if (timedOut.get()) throw e
                     Log.w(TAG, "JSON-constrained decoding not available, asking in the prompt: ${e.message}")
                     constrained = false
-                    conversation.sendMessage(message)
+                    conversation.sendMessage(message, maxOutputToken = MAX_REPLY_TOKENS)
                 }
             } else {
-                conversation.sendMessage(message)
+                conversation.sendMessage(message, maxOutputToken = MAX_REPLY_TOKENS)
             }
+            if (timedOut.get()) throw LlmException("The on-device model took too long to answer", retryable = true)
             return reply.contents.contents.filterIsInstance<Content.Text>().joinToString("") { it.text }
         } finally {
+            watchdog.interrupt()
             conversation.close()
         }
     }
@@ -188,6 +204,9 @@ class GemmaProvider @Inject constructor(
         private const val TAG = "GemmaProvider"
         /** Prompt plus answer: a full screen list, recent steps and one action. */
         const val MAX_TOKENS = 4096
+        /** About 3 times the longest action reply. */
+        const val MAX_REPLY_TOKENS = 300
+        const val REPLY_DEADLINE_MS = 60_000L
         private const val IDLE_UNLOAD_MS = 3 * 60_000L
 
         /** About four characters a token for English UI text. */
