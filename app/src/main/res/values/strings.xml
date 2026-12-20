@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Tapster</string>
+    <string name="accessibility_label">Tapster agent</string>
+    <string name="accessibility_description">Lets Tapster read what is on the screen and tap, type and scroll for you while it runs a task you gave it. It asks before sending messages, paying, deleting or changing settings, and never types passwords or one-time codes.</string>
 </resources>
