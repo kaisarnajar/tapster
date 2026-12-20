@@ -188,7 +188,7 @@ class AgentLoop(
                 current = after
 
                 if (action !is AgentAction.Wait) {
-                    when (val v = stuck.record(action.describe(), after.parsed.fingerprint, changed)) {
+                    when (val v = stuck.record(action.describe(), after.parsed.fingerprint, changed && outcome.ok)) {
                         StuckDetector.Verdict.Fine -> Unit
                         is StuckDetector.Verdict.Hint -> notes += v.note
                         is StuckDetector.Verdict.PressBack -> {

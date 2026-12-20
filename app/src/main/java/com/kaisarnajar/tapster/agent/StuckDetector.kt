@@ -21,10 +21,14 @@ class StuckDetector(
     private val recent = ArrayDeque<String>()
     private val screens = ArrayDeque<String>()
 
-    /** Call after each executed action. */
+    /**
+     * Call after each executed action. A failed action counts as no change. Repeats are counted
+     * by the action alone: a screen with a playing video or a clock changes on its own, so the
+     * same action can "change" it every time without getting anywhere.
+     */
     fun record(actionKey: String, fingerprintAfter: String, changed: Boolean): Verdict {
         noChange = if (changed) 0 else noChange + 1
-        recent.addLast("$actionKey@$fingerprintAfter")
+        recent.addLast(actionKey)
         if (recent.size > 6) recent.removeFirst()
         screens.addLast(fingerprintAfter)
         if (screens.size > 6) screens.removeFirst()
@@ -37,7 +41,7 @@ class StuckDetector(
                 "Several actions changed nothing, so Back was pressed. Look at the screen again and choose a different way."
             )
             bouncing -> Verdict.Hint("You are going back and forth between two screens. Try a different element or approach.")
-            repeats >= 3 -> Verdict.Hint("You repeated the same action on the same screen 3 times. Do something different.")
+            repeats >= 3 -> Verdict.Hint("You repeated the same action 3 times. It is not working: do something different, or reply done if the task is already complete.")
             noChange >= hintAfter -> Verdict.Hint(
                 "Your last $noChange actions did not change the screen. Pick a different element, scroll to find the right one, or go back."
             )
