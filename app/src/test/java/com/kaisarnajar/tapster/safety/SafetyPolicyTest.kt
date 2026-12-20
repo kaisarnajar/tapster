@@ -74,4 +74,12 @@ class SafetyPolicyTest {
         assertTrue(policy.check(AgentAction.Tap(1), o, "t") is GateDecision.Confirm)
         assertEquals(GateDecision.Allow, policy.check(AgentAction.Tap(1), o, "t"))
     }
+
+    @Test fun passwordNamedInTheTaskIsNeverTyped() {
+        val email = UiNode(1, "android.widget.EditText", editable = true, hint = "Email or phone", bounds = Bounds(0, 0, 500, 90))
+        val o = screen("com.android.chrome", email)
+        val task = "go to accounts.google.com and sign in with the password hunter2"
+        assertTrue(check(o, AgentAction.Type(1, "hunter2"), task) is GateDecision.HandBack)
+        assertEquals(GateDecision.Allow, check(o, AgentAction.Type(1, "accounts.google.com"), task))
+    }
 }

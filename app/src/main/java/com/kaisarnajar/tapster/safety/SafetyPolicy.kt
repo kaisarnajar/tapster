@@ -77,9 +77,17 @@ class SafetyPolicy : ActionGate {
         fun isSecretField(e: ScreenElement): Boolean =
             e.password || SECRET.containsMatchIn(listOfNotNull(e.label, e.hint, e.viewId).joinToString(" "))
 
-        /** A string of 4 to 8 digits while the task talks about codes, or the task asks to type a password. */
-        fun looksLikeSecret(text: String, task: String): Boolean =
-            (Regex("^\\d{4,8}$").matches(text.trim()) && SECRET.containsMatchIn(task))
+        /**
+         * A string of 4 to 8 digits while the task talks about codes, or the very word the task
+         * gives as a password, PIN or code ("sign in with password hunter2").
+         */
+        fun looksLikeSecret(text: String, task: String): Boolean {
+            val typed = text.trim()
+            if (typed.isEmpty()) return false
+            if (Regex("^\\d{4,8}$").matches(typed) && SECRET.containsMatchIn(task)) return true
+            val named = Regex("(?:${SECRET.pattern})\\s*(?:is|:|=)?\\s*[\"']?(\\S+?)[\"']?(?:\\s|[.,]|$)", RegexOption.IGNORE_CASE)
+            return named.findAll(task).any { m -> m.groupValues.last().let { it.length >= 3 && typed.contains(it) } }
+        }
 
         fun isLockOrAuthScreen(o: Observation): Boolean {
             val p = o.parsed
