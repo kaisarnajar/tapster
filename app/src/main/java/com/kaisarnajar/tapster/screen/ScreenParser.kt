@@ -3,7 +3,7 @@ package com.kaisarnajar.tapster.screen
 import kotlinx.serialization.Serializable
 
 /** What the model can do with an element. */
-enum class Ability { TAP, LONG_PRESS, TYPE, SCROLL }
+enum class Ability { TAP, LONG_PRESS, TYPE, SCROLL, ADJUST }
 
 /**
  * One numbered line the model sees, like `[4] switch "Do not disturb" (off)`.
@@ -86,7 +86,11 @@ class ScreenParser(
                 index = i + 1,
                 key = p.node.key,
                 role = p.role,
-                label = if (p.state.isNotEmpty() && p.label.trim().lowercase() in STATE_WORDS) headingBefore(ordered, i) ?: p.label else p.label,
+                label = when {
+                    p.state.isNotEmpty() && p.label.trim().lowercase() in STATE_WORDS -> headingBefore(ordered, i) ?: p.label
+                    p.role == "slider" && p.label.none { it.isLetter() } -> headingBefore(ordered, i) ?: p.label
+                    else -> p.label
+                },
                 state = p.state,
                 abilities = p.abilities,
                 bounds = p.node.bounds,
@@ -147,7 +151,7 @@ class ScreenParser(
             val scrollOnly = abilities == setOf(Ability.SCROLL)
             // Unnamed scroll containers are noise: "scroll down" with no element finds the main list.
             val keep = if (scrollOnly) label.isNotEmpty() && !label.startsWith("id:")
-                else label.isNotEmpty() || Ability.TYPE in abilities || node.checkable
+                else label.isNotEmpty() || Ability.TYPE in abilities || Ability.ADJUST in abilities || node.checkable
             // A clickable row whose only control is a radio or switch that can't be tapped by
             // itself ("Dark" over its radio button): one element, carrying the control's state.
             val control = if (node.clickable && !node.checkable) foldableControl(node) else null
@@ -186,8 +190,11 @@ class ScreenParser(
         if (n.clickable || n.checkable) add(Ability.TAP)
         if (n.longClickable) add(Ability.LONG_PRESS)
         if (n.editable) add(Ability.TYPE)
-        if (n.scrollable) add(Ability.SCROLL)
+        if (n.scrollable && !isSlider(n)) add(Ability.SCROLL)
+        if (isSlider(n)) add(Ability.ADJUST)
     }
+
+    private fun isSlider(n: UiNode) = n.range != null || n.shortClass.lowercase().let { it.contains("seekbar") || it.contains("slider") }
 
     private fun ownLabel(n: UiNode): String =
         listOfNotNull(n.text, n.contentDescription).map { clean(it) }.filter { it.isNotEmpty() }.distinct().joinToString(" · ")
@@ -234,6 +241,7 @@ class ScreenParser(
     }
 
     private fun stateOf(n: UiNode): List<String> = buildList {
+        n.range?.let { add("${it.percent}%") }
         if (n.checkable) add(if (n.checked) "on" else "off")
         else n.stateDescription?.let { clean(it) }?.takeIf { it.isNotEmpty() && it.length < 30 }?.let(::add)
         if (n.selected) add("selected")

@@ -140,4 +140,14 @@ class ScreenParserTest {
         ))))
         assertEquals("[2] switch \"Bluetooth\" (off)", parsed.elements[1].line())
     }
+
+    @Test
+    fun brightnessSeekBarIsASliderNamedByItsHeading() {
+        val bar = UiNode(++k, "android.widget.SeekBar", contentDescription = "93323264", viewId = "com.android.settings:id/brightness_seekbar",
+            bounds = Bounds(169, 1358, 1001, 1448), range = Range(0f, 100f, 40f))
+        val parsed = ScreenParser().parse(snap(node(children = listOf(
+            node("android.widget.TextView", text = "Brightness", b = Bounds(40, 1280, 600, 1340)), bar
+        ))))
+        assertEquals("[2] slider \"Brightness\" (40%)", parsed.elements[1].line())
+    }
 }

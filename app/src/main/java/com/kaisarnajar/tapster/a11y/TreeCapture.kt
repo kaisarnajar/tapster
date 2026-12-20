@@ -6,6 +6,7 @@ import android.os.Build
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import com.kaisarnajar.tapster.screen.Bounds
+import com.kaisarnajar.tapster.screen.Range
 import com.kaisarnajar.tapster.screen.ScreenSnapshot
 import com.kaisarnajar.tapster.screen.UiNode
 import com.kaisarnajar.tapster.screen.UiWindow
@@ -63,6 +64,7 @@ object TreeCapture {
                 password = info.isPassword,
                 stateDescription = if (Build.VERSION.SDK_INT >= 30) info.stateDescription?.toString() else null,
                 paneTitle = info.paneTitle?.toString(),
+                range = info.rangeInfo?.let { Range(it.min, it.max, it.current) },
                 children = children
             )
         }

@@ -15,6 +15,13 @@ data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int) 
     override fun toString() = "[$left,$top][$right,$bottom]"
 }
 
+/** A slider's range and its current value. */
+@Serializable
+data class Range(val min: Float, val max: Float, val current: Float) {
+    /** The value as 0–100. */
+    val percent: Int get() = if (max > min) (((current - min) / (max - min)) * 100).toInt().coerceIn(0, 100) else 0
+}
+
 /**
  * One view on the screen, copied out of Android's accessibility tree.
  *
@@ -43,6 +50,8 @@ data class UiNode(
     val password: Boolean = false,
     val stateDescription: String? = null,
     val paneTitle: String? = null,
+    /** A slider's range and value, when the view reports one. */
+    val range: Range? = null,
     val children: List<UiNode> = emptyList()
 ) {
     val shortClass: String get() = className.substringAfterLast('.')
