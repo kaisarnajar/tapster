@@ -77,7 +77,7 @@ class AgentLoop(
                     StepRecord(step, obs.parsed.packageName, obs.parsed.text, shot != null, prompt, decision.toolInput?.toString() ?: decision.text,
                         thought, action, gateWord, res, ok, changed, decision.usage, stepCost, decision.latencyMs, bounds)
 
-                val action = try {
+                val parsedAction = try {
                     decision.toolInput?.let(ActionParser::parse) ?: ActionParser.parse(decision.text)
                 } catch (e: ActionParseException) {
                     badReplies++
@@ -87,6 +87,10 @@ class AgentLoop(
                     current = obs
                     continue
                 }
+
+                // A scroll names its list only as a hint; a wrong number just means "the main list".
+                val action = if (parsedAction is AgentAction.Scroll && parsedAction.element != null && obs.parsed.element(parsedAction.element) == null)
+                    parsedAction.copy(element = null) else parsedAction
 
                 // Element numbers must be on this screen.
                 val element = when (action) {
