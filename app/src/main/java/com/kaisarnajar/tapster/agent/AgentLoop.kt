@@ -7,6 +7,7 @@ import com.kaisarnajar.tapster.llm.DecisionRequest
 import com.kaisarnajar.tapster.llm.LlmException
 import com.kaisarnajar.tapster.llm.LlmProvider
 import com.kaisarnajar.tapster.llm.Usage
+import com.kaisarnajar.tapster.screen.ScreenElement
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -199,6 +200,7 @@ class AgentLoop(
                 recorder.step(runId, record(action.thought, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), gateWord, resultText, outcome.ok, changed, target?.bounds?.toString()))
                 history += StepMemory(step, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), resultText)
                 current = after
+                if (action is AgentAction.Tap && outcome.ok) stateChangeNote(target, after)?.let { notes += it }
 
                 if (action !is AgentAction.Wait) {
                     when (val v = stuck.record(stuckKey(action), after.parsed.fingerprint, changed && outcome.ok, (action as? AgentAction.Tap)?.let { target?.label })) {
@@ -257,6 +259,15 @@ class AgentLoop(
     }
 
     /** Typing the same text counts as the same action, whichever field number it names. */
+    /** After tapping a switch, radio or checkbox, say what it shows now, so the model can tell the task is done. */
+    private fun stateChangeNote(target: ScreenElement?, after: Observation): String? {
+        if (target == null || target.state.isEmpty() || target.label.isBlank()) return null
+        val now = after.parsed.elements.firstOrNull { it.role == target.role && it.label == target.label } ?: return null
+        if (now.state == target.state) return null
+        return "${target.role} \"${target.label}\" changed from (${target.state.joinToString(", ")}) to (${now.state.joinToString(", ")}). " +
+            "If that is what the task asked for, reply done now and do not tap it again."
+    }
+
     private fun stuckKey(action: AgentAction) =
         if (action is AgentAction.Type) "type:" + action.text.lowercase() else action.describe()
 

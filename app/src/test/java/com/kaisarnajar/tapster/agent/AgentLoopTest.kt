@@ -32,7 +32,9 @@ class AgentLoopTest {
             var k = 0
             val root = UiNode(++k, children = buttons.mapIndexed { i, b ->
                 UiNode(++k, "android.widget.Button", text = b, clickable = true, bounds = Bounds(0, i * 100, 500, i * 100 + 90))
-            })
+            } + listOfNotNull(screen.removePrefix("dark-").takeIf { screen.startsWith("dark-") }?.let { on ->
+                UiNode(++k, "android.widget.Switch", text = "Dark mode", clickable = true, checkable = true, checked = on == "on", bounds = Bounds(0, 900, 500, 990))
+            }))
             val snap = ScreenSnapshot(screen, listOf(UiWindow(null, screen, "APPLICATION", root)), 1080, 2400)
             return Observation(snap, ScreenParser().parse(snap))
         }
@@ -208,5 +210,13 @@ class AgentLoopTest {
         AgentLoop(phone, model, allow).run("turn off auto-rotate")
         assertTrue(executed.isEmpty())
         assertTrue(model.prompts[1].contains("is already typed"))
+    }
+
+    @Test
+    fun tappingASwitchSaysWhatItShowsNow() = runBlocking {
+        val phone = FakePhone("dark-off") { s, c -> if (c is DeviceCommand.Tap) "dark-on" else s }
+        val model = ScriptedModel("""{"action":"tap","element":2}""", """{"action":"done","summary":"on"}""")
+        AgentLoop(phone, model, allow).run("turn on dark mode")
+        assertTrue(model.prompts[1], model.prompts[1].contains("changed from (off) to (on)"))
     }
 }
