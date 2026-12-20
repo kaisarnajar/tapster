@@ -66,6 +66,8 @@ class SafetyPolicy : ActionGate {
         private val SEND = Regex("\\b(send|post|share|reply|tweet|publish|submit|forward|comment|upload)\\b", RegexOption.IGNORE_CASE)
         private val CALL = Regex("\\b(call|voice call|video call|dial)\\b", RegexOption.IGNORE_CASE)
         private val PAY = Regex("\\b(pay|buy|purchase|checkout|check out|place order|order now|subscribe|top up|transfer|donate|book now|add money|send money)\\b|[$€£₹]\\s?\\d", RegexOption.IGNORE_CASE)
+        /** The × that empties a text field: it deletes nothing, whatever its view id says. */
+        private val CLEAR_FIELD = Regex("^\\s*clear (input|text|search|query|field)\\b", RegexOption.IGNORE_CASE)
         private val DELETE = Regex("\\b(delete|remove|uninstall|erase|clear (data|storage|cache|history|all)|trash|discard|reset|factory|format|unsubscribe|block|archive|empty)\\b", RegexOption.IGNORE_CASE)
         private val PERMISSION = Regex("^(allow|while using the app|only this time|grant|turn on|enable)\\b", RegexOption.IGNORE_CASE)
         private val SETTING_WORDS = Regex("\\b(turn (on|off)|enable|disable|apply|save changes|set as default)\\b", RegexOption.IGNORE_CASE)
@@ -111,7 +113,7 @@ class SafetyPolicy : ActionGate {
                 is AgentAction.Tap, is AgentAction.LongPress -> when {
                     target == null -> null
                     PAY.containsMatchIn(label) || (inPayment && target.role == "button" && Regex("\\b(confirm|proceed|continue)\\b", RegexOption.IGNORE_CASE).containsMatchIn(label)) -> RiskKind.PAY
-                    DELETE.containsMatchIn(label) -> RiskKind.DELETE
+                    DELETE.containsMatchIn(label) && !CLEAR_FIELD.containsMatchIn(target.label) -> RiskKind.DELETE
                     SEND.containsMatchIn(label) -> RiskKind.SEND
                     inMessaging && target.role in setOf("icon", "button") && label.contains("send", ignoreCase = true) -> RiskKind.SEND
                     CALL.containsMatchIn(label) && target.role in setOf("icon", "button", "item") && !inSettings -> RiskKind.CALL

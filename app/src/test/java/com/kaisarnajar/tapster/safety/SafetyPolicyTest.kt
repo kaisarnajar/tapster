@@ -45,6 +45,11 @@ class SafetyPolicyTest {
     @Test fun deleteNeedsConfirmation() =
         assertEquals(GateDecision.Confirm(RiskKind.DELETE.reason), check(screen("com.files", button(1, "Delete")), AgentAction.Tap(1)))
 
+    @Test fun clearingATextFieldIsNotDeleting() {
+        val x = UiNode(1, "android.widget.ImageButton", contentDescription = "Clear input", viewId = "com.android.chrome:id/delete_button", clickable = true, bounds = Bounds(900, 100, 1000, 200))
+        assertEquals(GateDecision.Allow, check(screen("com.android.chrome", x), AgentAction.Tap(1)))
+    }
+
     @Test fun anySwitchIsASettingChange() {
         val sw = UiNode(1, "android.widget.Switch", text = "Do not disturb", clickable = true, checkable = true, bounds = Bounds(0, 0, 500, 90))
         assertEquals(GateDecision.Confirm(RiskKind.SETTING.reason), check(screen("com.android.settings", sw), AgentAction.Tap(1)))
