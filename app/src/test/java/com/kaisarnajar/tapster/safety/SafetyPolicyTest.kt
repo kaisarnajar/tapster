@@ -109,4 +109,9 @@ class SafetyPolicyTest {
         val pw = UiNode(1, "android.widget.EditText", editable = true, clickable = true, hint = "Enter your password", bounds = Bounds(0, 100, 900, 200))
         assertTrue(check(screen("com.android.chrome", pw), AgentAction.Type(1, "x")) is GateDecision.HandBack)
     }
+
+    @Test fun aListingWithAPriceRangeIsNotAPayment() {
+        val row = UiNode(1, "android.view.View", text = "tribal brew daily | Indiranagar · Rated 4.8 out of 5 · (735) · ₹1–200 · Coffee", clickable = true, bounds = Bounds(0, 100, 1000, 300))
+        assertEquals(GateDecision.Allow, check(screen("com.google.android.apps.maps", row), AgentAction.Tap(1)))
+    }
 }
