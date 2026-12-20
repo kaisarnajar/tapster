@@ -69,6 +69,9 @@ object ActionParser {
             }
             "back", "go_back", "press_back" -> AgentAction.Back(thought)
             "home", "go_home", "press_home" -> AgentAction.Home(thought)
+            "set_slider", "slide", "set_value", "adjust" -> AgentAction.SetSlider(
+                int(o, "element", "index", "id") ?: throw ActionParseException("set_slider needs \"element\""),
+                (int(o, "value", "percent", "level") ?: throw ActionParseException("set_slider needs \"value\"")).coerceIn(0, 100), thought)
             "quick_settings", "open_quick_settings", "quick_panel", "notification_panel", "notifications" -> AgentAction.QuickSettings(thought)
             "wait", "sleep" -> AgentAction.Wait((int(o, "seconds", "secs", "duration") ?: 2).coerceIn(1, 10), thought)
             "done", "finish", "finished", "complete", "completed", "success", "stop" ->

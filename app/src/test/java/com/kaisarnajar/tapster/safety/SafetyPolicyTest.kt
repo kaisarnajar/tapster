@@ -97,4 +97,9 @@ class SafetyPolicyTest {
         assertEquals(GateDecision.Allow, policy.check(AgentAction.Tap(1), sw(false), "turn on bluetooth"))
         assertTrue(policy.check(AgentAction.Tap(1), sw(true), "turn on bluetooth") is GateDecision.Confirm)
     }
+
+    @Test fun movingASliderIsASettingChange() {
+        val bar = UiNode(1, "android.widget.SeekBar", text = "Brightness", bounds = Bounds(0, 0, 900, 90))
+        assertEquals(GateDecision.Confirm(RiskKind.SETTING.reason), check(screen("com.android.settings", bar), AgentAction.SetSlider(1, 100)))
+    }
 }

@@ -23,6 +23,7 @@ class ActionPerformer(private val service: AccessibilityService) {
         is DeviceCommand.LongPress -> longPress(command.key, screen)
         is DeviceCommand.Type -> type(command, screen)
         is DeviceCommand.Scroll -> scroll(command, screen)
+        is DeviceCommand.SetSlider -> setSlider(command, screen)
         is DeviceCommand.OpenApp -> AppLauncher.launch(service, command.name)
         DeviceCommand.Back -> global(AccessibilityService.GLOBAL_ACTION_BACK, "Pressed Back")
         DeviceCommand.Home -> global(AccessibilityService.GLOBAL_ACTION_HOME, "Went to the home screen")
@@ -47,6 +48,25 @@ class ActionPerformer(private val service: AccessibilityService) {
         if (r.isEmpty) return CommandResult(false, "Element has no size on screen")
         return if (gestureTap(r.centerX(), r.centerY(), 60)) CommandResult(true, "Tapped ${describe(node)} (by touch)")
         else CommandResult(false, "Tap on ${describe(node)} was cancelled")
+    }
+
+    private suspend fun setSlider(command: DeviceCommand.SetSlider, screen: CapturedScreen): CommandResult {
+        val node = screen.liveNode(command.key) ?: return CommandResult(false, "Element is gone from the screen")
+        val pct = command.percent.coerceIn(0, 100)
+        val range = node.rangeInfo
+        if (range != null && range.max > range.min) {
+            val value = range.min + (range.max - range.min) * pct / 100f
+            val args = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value) }
+            if (node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)) {
+                return CommandResult(true, "Set ${describe(node)} to $pct%")
+            }
+        }
+        // No progress action: touch the track at that point.
+        val r = bounds(node)
+        if (r.isEmpty) return CommandResult(false, "Slider has no size on screen")
+        val x = (r.left + 2 + (r.width() - 4) * pct / 100f).toInt()
+        return if (gestureTap(x, r.centerY(), 60)) CommandResult(true, "Set ${describe(node)} to $pct% (by touch)")
+        else CommandResult(false, "Touch on the slider was cancelled")
     }
 
     private suspend fun longPress(key: Int, screen: CapturedScreen): CommandResult {

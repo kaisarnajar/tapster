@@ -10,6 +10,8 @@ sealed interface DeviceCommand {
     data class LongPress(val key: Int) : DeviceCommand
     data class Type(val key: Int?, val text: String, val submit: Boolean) : DeviceCommand
     data class Scroll(val key: Int?, val direction: Direction) : DeviceCommand
+    /** Moves a slider to [percent] of its range, 0–100. */
+    data class SetSlider(val key: Int, val percent: Int) : DeviceCommand
     data class OpenApp(val name: String) : DeviceCommand
     data object Back : DeviceCommand
     data object Home : DeviceCommand

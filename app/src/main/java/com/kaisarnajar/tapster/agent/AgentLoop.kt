@@ -113,6 +113,7 @@ class AgentLoop(
                     is AgentAction.LongPress -> action.element
                     is AgentAction.Type -> action.element
                     is AgentAction.Scroll -> action.element
+                    is AgentAction.SetSlider -> action.element
                     else -> null
                 }
                 val target = element?.let { obs.parsed.element(it) }
@@ -259,6 +260,7 @@ class AgentLoop(
             is AgentAction.LongPress -> DeviceCommand.LongPress(key(action.element))
             is AgentAction.Type -> DeviceCommand.Type(action.element?.let(::key), action.text, action.submit)
             is AgentAction.Scroll -> DeviceCommand.Scroll(action.element?.let(::key), action.direction)
+            is AgentAction.SetSlider -> DeviceCommand.SetSlider(key(action.element), action.value)
             is AgentAction.OpenApp -> DeviceCommand.OpenApp(action.app)
             is AgentAction.Back -> DeviceCommand.Back
             is AgentAction.Home -> DeviceCommand.Home
@@ -268,7 +270,6 @@ class AgentLoop(
         }
     }
 
-    /** Typing the same text counts as the same action, whichever field number it names. */
     /** After tapping a switch, radio or checkbox, say what it shows now, so the model can tell the task is done. */
     private fun stateChangeNote(target: ScreenElement?, after: Observation): String? {
         if (target == null || target.state.isEmpty() || target.label.isBlank()) return null
@@ -286,6 +287,7 @@ class AgentLoop(
         return "\"${target.label}\" now reads \"${now.label}\": your tap took effect. If that is what the task asked for, reply done."
     }
 
+    /** Typing the same text counts as the same action, whichever field number it names. */
     private fun stuckKey(action: AgentAction) =
         if (action is AgentAction.Type) "type:" + action.text.lowercase() else action.describe()
 
@@ -304,6 +306,7 @@ class AgentLoop(
         return when (action) {
             is AgentAction.Tap -> "Tap \"${label(action.element) ?: "element ${action.element}"}\" in $app"
             is AgentAction.LongPress -> "Long-press \"${label(action.element) ?: "element ${action.element}"}\" in $app"
+            is AgentAction.SetSlider -> "Set \"${label(action.element) ?: "element ${action.element}"}\" to ${action.value}% in $app"
             is AgentAction.Type -> "Type \"${action.text}\"" + (label(action.element)?.let { " into \"$it\"" } ?: "") + if (action.submit) " and press Enter" else ""
             else -> action.describe()
         }

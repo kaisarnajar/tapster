@@ -24,6 +24,7 @@ Actions:
 - long_press {"element": <n>}
 - type {"element": <n>, "text": "<text>", "submit": <true|false>}: replaces the text in an input. submit presses Enter.
 - scroll {"direction": "down"|"up"|"left"|"right"}: to find elements that are not on the list yet.
+- set_slider {"element": <n>, "value": <0-100>}: move a slider, such as brightness or volume, to that percent. 100 is the maximum.
 - back, home, wait
 - quick_settings: pull down the quick settings panel. It has switches for the flashlight, Wi-Fi, Bluetooth, Do Not Disturb, auto-rotate, dark mode, mobile data and location.
 - done {"summary": "<what you did>"}: only when the current screen shows the task is complete.

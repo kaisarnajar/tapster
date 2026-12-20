@@ -14,6 +14,8 @@ sealed interface AgentAction {
     data class LongPress(val element: Int, override val thought: String = "") : AgentAction
     data class Type(val element: Int?, val text: String, val submit: Boolean = false, override val thought: String = "") : AgentAction
     data class Scroll(val direction: Direction, val element: Int? = null, override val thought: String = "") : AgentAction
+    /** Moves a slider (brightness, volume) to [value] percent. */
+    data class SetSlider(val element: Int, val value: Int, override val thought: String = "") : AgentAction
     data class OpenApp(val app: String, override val thought: String = "") : AgentAction
     data class Back(override val thought: String = "") : AgentAction
     data class Home(override val thought: String = "") : AgentAction
@@ -34,6 +36,7 @@ sealed interface AgentAction {
         is LongPress -> "long press [$element]"
         is Type -> "type \"$text\"" + (element?.let { " into [$it]" } ?: "") + if (submit) " + enter" else ""
         is Scroll -> "scroll ${direction.name.lowercase()}" + (element?.let { " in [$it]" } ?: "")
+        is SetSlider -> "set [$element] to $value%"
         is OpenApp -> "open $app"
         is Back -> "back"
         is Home -> "home"

@@ -105,6 +105,7 @@ class SafetyPolicy : ActionGate {
             val inPayment = PAYMENT.any { pkg.contains(it, ignoreCase = true) }
             val inSettings = SETTINGS_PKGS.any { pkg.startsWith(it) }
             return when (action) {
+                is AgentAction.SetSlider -> RiskKind.SETTING
                 is AgentAction.Type -> when {
                     action.submit && inMessaging -> RiskKind.SEND
                     action.submit && inPayment -> RiskKind.PAY

@@ -53,4 +53,9 @@ class ActionParserTest {
         assertEquals(AgentAction.QuickSettings(""), ActionParser.parse("""{"action":"open_app","app":"Quick settings"}"""))
         assertEquals(AgentAction.OpenApp("Settings"), ActionParser.parse("""{"action":"open_app","app":"Settings"}"""))
     }
+
+    @Test fun setSlider() {
+        assertEquals(AgentAction.SetSlider(7, 100), ActionParser.parse("""{"action":"set_slider","element":7,"value":100}"""))
+        assertEquals(AgentAction.SetSlider(7, 100), ActionParser.parse("""{"action":"set_slider","element":7,"value":150}"""))
+    }
 }

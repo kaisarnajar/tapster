@@ -3,13 +3,14 @@ package com.kaisarnajar.tapster.llm
 /** The JSON shape of one action, shared by every provider (tool schema or constrained output). */
 object ActionSchema {
 
-    val actions = listOf("tap", "long_press", "type", "scroll", "open_app", "back", "home", "quick_settings", "wait", "done", "fail", "ask_user")
+    val actions = listOf("tap", "long_press", "type", "scroll", "open_app", "back", "home", "quick_settings", "set_slider", "wait", "done", "fail", "ask_user")
 
     /** Property name to JSON-schema fragment. */
     val properties: Map<String, Map<String, Any>> = linkedMapOf(
         "action" to mapOf("type" to "string", "enum" to actions),
         "element" to mapOf("type" to "integer", "description" to "Number of the element in the screen list, for tap, long_press, type and scroll."),
         "text" to mapOf("type" to "string", "description" to "Text to type, for type."),
+        "value" to mapOf("type" to "integer", "minimum" to 0, "maximum" to 100, "description" to "Percent, 0 to 100, for set_slider."),
         "submit" to mapOf("type" to "boolean", "description" to "Press Enter after typing."),
         "direction" to mapOf("type" to "string", "enum" to listOf("up", "down", "left", "right")),
         "app" to mapOf("type" to "string", "description" to "App name, for open_app."),
