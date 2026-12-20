@@ -7,7 +7,6 @@ object ActionSchema {
 
     /** Property name to JSON-schema fragment. */
     val properties: Map<String, Map<String, Any>> = linkedMapOf(
-        "thought" to mapOf("type" to "string", "maxLength" to 160, "description" to "One short sentence, under 25 words: why this action."),
         "action" to mapOf("type" to "string", "enum" to actions),
         "element" to mapOf("type" to "integer", "description" to "Number of the element in the screen list, for tap, long_press, type and scroll."),
         "text" to mapOf("type" to "string", "description" to "Text to type, for type."),
@@ -16,10 +15,12 @@ object ActionSchema {
         "app" to mapOf("type" to "string", "description" to "App name, for open_app."),
         "summary" to mapOf("type" to "string", "maxLength" to 200, "description" to "What was done, in one sentence, for done."),
         "reason" to mapOf("type" to "string", "description" to "Why it can't be done, for fail."),
-        "question" to mapOf("type" to "string", "description" to "What you need from the user, for ask_user.")
+        "question" to mapOf("type" to "string", "description" to "What you need from the user, for ask_user."),
+        // Last, so a thought that runs on can't cost the action: the action is already written.
+        "thought" to mapOf("type" to "string", "maxLength" to 120, "description" to "One short sentence, under 20 words: why this action.")
     )
 
-    val required = listOf("thought", "action")
+    val required = listOf("action", "thought")
 
     /** The schema as a JSON string. */
     fun jsonSchema(): String {
