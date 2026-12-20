@@ -35,6 +35,8 @@ data class ScreenElement(
 /** The screen as the model sees it, plus what the agent needs to act and compare. */
 data class ParsedScreen(
     val packageName: String?,
+    /** The front app's name, like "Clock", when known. */
+    val appLabel: String? = null,
     val elements: List<ScreenElement>,
     val text: String,
     /** Same value for screens that look the same to the model. */
@@ -98,6 +100,7 @@ class ScreenParser(
         val fingerprint = (snapshot.packageName.orEmpty() + "|" + elements.joinToString("|") { it.role + it.label + it.state }).hashCode().toString(16)
         return ParsedScreen(
             packageName = snapshot.packageName,
+            appLabel = appLabel,
             elements = elements,
             text = text,
             fingerprint = fingerprint,

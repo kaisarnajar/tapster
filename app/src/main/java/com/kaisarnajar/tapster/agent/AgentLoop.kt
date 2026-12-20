@@ -148,6 +148,16 @@ class AgentLoop(
                     }
                 }
 
+                // Small models often re-open the app they're already in; that resets its screen. Skip it.
+                if (action is AgentAction.OpenApp && isFrontApp(action.app, obs)) {
+                    val msg = "${obs.parsed.appLabel ?: action.app} is already open; nothing done"
+                    recorder.step(runId, record(action.thought, action.describe(), "", msg, true, false))
+                    history += StepMemory(step, action.describe(), msg)
+                    notes += "${obs.parsed.appLabel ?: action.app} is already open. Act on the elements of the current screen."
+                    current = obs
+                    continue
+                }
+
                 listener.onStep(step, config.maxSteps, action.describe() + (target?.label?.let { " \"$it\"" } ?: ""))
                 val command = toCommand(action, obs)
                 val outcome = phone.execute(command, obs)
@@ -217,6 +227,14 @@ class AgentLoop(
             is AgentAction.Wait -> DeviceCommand.Wait(action.seconds * 1000L)
             is AgentAction.Done, is AgentAction.Fail, is AgentAction.AskUser -> error("terminal")
         }
+    }
+
+    private fun isFrontApp(name: String, obs: Observation): Boolean {
+        fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")
+        val n = norm(name)
+        if (n.isEmpty()) return false
+        val label = obs.parsed.appLabel?.let(::norm)
+        return label == n || obs.parsed.packageName?.lowercase() == name.lowercase().trim()
     }
 
     /** "Tap "Send" in WhatsApp" rather than "tap [12]". */

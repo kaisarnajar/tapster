@@ -154,4 +154,23 @@ class AgentLoopTest {
         val r = AgentLoop(phone, model, allow).run("t")
         assertEquals(RunStatus.FAILED, r.status)
     }
+
+    @Test
+    fun reopeningTheFrontAppIsSkipped() = runBlocking {
+        val executed = mutableListOf<DeviceCommand>()
+        val phone = object : PhoneController {
+            override suspend fun observe(): Observation {
+                val root = UiNode(1, children = listOf(UiNode(2, "android.widget.Button", text = "Alarm", clickable = true, bounds = Bounds(0, 0, 100, 100))))
+                val snap = ScreenSnapshot("com.clock", listOf(UiWindow(null, "com.clock", "APPLICATION", root)), 1080, 2400)
+                return Observation(snap, ScreenParser().parse(snap, "Clock"))
+            }
+            override suspend fun execute(command: DeviceCommand, on: Observation): CommandResult { executed += command; return CommandResult(true, "ok") }
+            override suspend fun screenshot(): ByteArray? = null
+        }
+        val model = ScriptedModel("""{"action":"open_app","app":"clock"}""", """{"action":"done","summary":"open"}""")
+        val r = AgentLoop(phone, model, allow).run("open the clock")
+        assertEquals(RunStatus.SUCCESS, r.status)
+        assertTrue(executed.isEmpty())
+        assertTrue(model.prompts[1].contains("Clock is already open"))
+    }
 }
