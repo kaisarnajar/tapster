@@ -24,4 +24,10 @@ class AppMatcherTest {
     @Test fun typo() = assertEquals("com.samsung.android.calendar", pick("calender"))
     @Test fun appNameInsideLongerQuery() = assertEquals("com.android.settings", pick("the settings app"))
     @Test fun unknown() = assertNull(pick("Spotify"))
+
+    @Test fun brandNameFindsTheAppLabelledWithoutIt() {
+        val apps = listOf(LaunchableApp("Google", "com.google.android.googlequicksearchbox"), LaunchableApp("Maps", "com.google.android.apps.maps"))
+        assertEquals("com.google.android.apps.maps", AppMatcher.best("Google Maps", apps)?.packageName)
+        assertEquals("com.google.android.googlequicksearchbox", AppMatcher.best("Google", apps)?.packageName)
+    }
 }

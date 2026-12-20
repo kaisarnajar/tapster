@@ -49,6 +49,8 @@ object AppMatcher {
         "calculator" to listOf("calculator")
     )
 
+    private val brands = listOf("google", "samsung", "galaxy", "microsoft")
+
     fun normalize(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")
 
     fun best(query: String, apps: List<LaunchableApp>): LaunchableApp? {
@@ -57,6 +59,11 @@ object AppMatcher {
         apps.firstOrNull { it.packageName.equals(query.trim(), ignoreCase = true) }?.let { return it }
         apps.firstOrNull { normalize(it.label) == q }?.let { return it }
         aliases[q]?.forEach { alias -> apps.firstOrNull { normalize(it.label) == normalize(alias) }?.let { return it } }
+        // "Google Maps" is labelled "Maps" on many phones: try the name without its brand.
+        brands.firstOrNull { q.startsWith(it) && q.length > it.length }?.let { brand ->
+            val rest = q.removePrefix(brand)
+            apps.firstOrNull { normalize(it.label) == rest }?.let { return it }
+        }
         apps.filter { normalize(it.label).startsWith(q) }.minByOrNull { it.label.length }?.let { return it }
         apps.filter { normalize(it.label).contains(q) }.minByOrNull { it.label.length }?.let { return it }
         apps.filter { q.contains(normalize(it.label)) && normalize(it.label).length >= 4 }
