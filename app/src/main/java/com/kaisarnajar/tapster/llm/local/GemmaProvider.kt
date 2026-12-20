@@ -113,7 +113,8 @@ class GemmaProvider @Inject constructor(
         val conversation = engine.createConversation(
             ConversationConfig(
                 systemInstruction = Contents.of(system),
-                samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0, seed = 0)
+                samplerConfig = SamplerConfig(topK = 1, topP = 1.0, temperature = 0.0, seed = 0),
+                enableResponseFormat = constrained
             )
         )
         try {
