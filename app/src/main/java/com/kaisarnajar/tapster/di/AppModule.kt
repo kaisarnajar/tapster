@@ -1,6 +1,9 @@
 package com.kaisarnajar.tapster.di
 
 import android.content.Context
+import androidx.room.Room
+import com.kaisarnajar.tapster.data.db.RunDao
+import com.kaisarnajar.tapster.data.db.TapsterDatabase
 import com.kaisarnajar.tapster.llm.local.AndroidDeviceInfo
 import com.kaisarnajar.tapster.llm.local.DeviceInfo
 import com.kaisarnajar.tapster.llm.local.ModelManager
@@ -22,4 +25,11 @@ object AppModule {
     @Provides @Singleton
     fun modelManager(@ApplicationContext context: Context, device: DeviceInfo): ModelManager =
         ModelManager(File(context.filesDir, "models"), device)
+
+    @Provides @Singleton
+    fun database(@ApplicationContext context: Context): TapsterDatabase =
+        Room.databaseBuilder(context, TapsterDatabase::class.java, "tapster.db").build()
+
+    @Provides
+    fun runDao(db: TapsterDatabase): RunDao = db.runDao()
 }
