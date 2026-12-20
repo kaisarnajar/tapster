@@ -47,5 +47,18 @@ object TaskHints {
         return "[${hit.index}] ${hit.role} \"${hit.label}\" shows ($state): the task is complete. Reply done."
     }
 
+    /**
+     * A note when quick settings closed after the switch was tapped (a dialog's "Turn on" closes
+     * the panel), so the switch is out of sight: look again instead of hunting through Settings.
+     */
+    fun recheck(task: String, screen: ParsedScreen, tappedInQuickSettings: Boolean): String? {
+        if (!tappedInQuickSettings || screen.packageName == SYSTEM_UI) return null
+        val (names, state) = goal(task) ?: return null
+        if (aliases.none { it == names }) return null
+        return "Quick settings closed. Open quick_settings again to check the switch shows ($state); if it does, reply done."
+    }
+
+    const val SYSTEM_UI = "com.android.systemui"
+
     private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 }

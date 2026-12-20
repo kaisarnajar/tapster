@@ -44,6 +44,7 @@ class AgentLoop(
         var cost = 0.0
         var badReplies = 0
         var actionsDone = 0
+        var tappedInQuickSettings = false
         var current: Observation? = null
 
         fun result(status: RunStatus, summary: String, steps: Int) =
@@ -76,6 +77,7 @@ class AgentLoop(
                 val shot = if (wantShot) phone.screenshot() else null
                 if (step == 1) TaskHints.start(task)?.let { notes += it }
                 TaskHints.reached(task, obs.parsed)?.let { notes += it }
+                TaskHints.recheck(task, obs.parsed, tappedInQuickSettings)?.let { notes += it }
                 val prompt = PromptBuilder.userPrompt(task, step, config.maxSteps, history, obs.parsed, notes, shot != null)
                 notes.clear()
 
@@ -203,6 +205,7 @@ class AgentLoop(
                 history += StepMemory(step, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), resultText)
                 current = after
                 if (action is AgentAction.Tap && outcome.ok) stateChangeNote(target, after)?.let { notes += it }
+                if (action is AgentAction.Tap && obs.parsed.packageName == TaskHints.SYSTEM_UI) tappedInQuickSettings = true
 
                 if (action !is AgentAction.Wait) {
                     when (val v = stuck.record(stuckKey(action), after.parsed.fingerprint, changed && outcome.ok, (action as? AgentAction.Tap)?.let { target?.label })) {

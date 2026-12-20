@@ -36,4 +36,11 @@ class TaskHintsTest {
         assertNotNull(TaskHints.reached("Turn on the flashlight", tiles("Torch" to true)))
         assertNotNull(TaskHints.reached("Turn off auto-rotate", tiles("Auto rotate, Set to portrait" to false)))
     }
+
+    @Test fun asksToLookAgainWhenQuickSettingsClosed() {
+        val home = ScreenParser().parse(ScreenSnapshot("com.sec.android.app.launcher", listOf(UiWindow(null, "home", "APPLICATION", UiNode(1))), 1080, 2400))
+        assertNotNull(TaskHints.recheck("Turn on Do Not Disturb", home, tappedInQuickSettings = true))
+        assertNull(TaskHints.recheck("Turn on Do Not Disturb", home, tappedInQuickSettings = false))
+        assertNull(TaskHints.recheck("Turn on Do Not Disturb", tiles("Do not disturb" to true), tappedInQuickSettings = true))
+    }
 }
