@@ -62,9 +62,22 @@ class ActionPerformer(private val service: AccessibilityService) {
     }
 
     private suspend fun type(cmd: DeviceCommand.Type, screen: CapturedScreen): CommandResult {
-        val field = cmd.key?.let { screen.liveNode(it) }?.let(::editableIn)
-            ?: findFocusedEditable()
-            ?: return CommandResult(false, "No text field to type into")
+        val given = cmd.key?.let { screen.liveNode(it) }
+        var field = given?.let(::editableIn) ?: findFocusedEditable()
+        if (field == null && given != null) {
+            // A search row or bar that opens a real text field when tapped (Settings, Play Store).
+            given.performAction(AccessibilityNodeInfo.ACTION_CLICK) || run {
+                val r = bounds(given); gestureTap(r.centerX(), r.centerY(), 60)
+            }
+            repeat(10) { if (field == null) { delay(200); field = findFocusedEditable() ?: findAnyEditable() } }
+        }
+        val target = field ?: return CommandResult(false, "No text field to type into")
+        return typeInto(target, cmd)
+    }
+
+    private fun findAnyEditable(): AccessibilityNodeInfo? = service.rootInActiveWindow?.let(::editableIn)
+
+    private suspend fun typeInto(field: AccessibilityNodeInfo, cmd: DeviceCommand.Type): CommandResult {
         if (field.isPassword) return CommandResult(false, "Refused: that is a password field")
         if (!field.isFocused) {
             field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
