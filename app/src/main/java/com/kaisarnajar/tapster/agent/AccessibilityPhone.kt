@@ -41,7 +41,12 @@ class AccessibilityPhone(
     }
 
     private fun read(): Observation? {
-        val captured = bridge.capture() ?: return null
+        var captured = bridge.capture() ?: return null
+        // Some windows (Android's permission prompts) hide their views from accessibility
+        // services. Name the app in front anyway, so the agent knows what it can't see.
+        if (captured.snapshot.packageName == null && bridge.foregroundPackage != null) {
+            captured = CapturedScreen(captured.snapshot.copy(packageName = bridge.foregroundPackage), captured.liveNodes)
+        }
         val pkg = captured.snapshot.packageName
         return Observation(captured.snapshot, parser.parse(captured.snapshot, pkg?.let(::appLabel)), captured)
     }

@@ -13,9 +13,9 @@ import com.kaisarnajar.tapster.screen.UiWindow
 /** A snapshot plus the live nodes it was copied from, so actions can be done on real views. */
 class CapturedScreen(
     val snapshot: ScreenSnapshot,
-    private val live: Map<Int, AccessibilityNodeInfo>
+    internal val liveNodes: Map<Int, AccessibilityNodeInfo>
 ) {
-    fun liveNode(key: Int): AccessibilityNodeInfo? = live[key]
+    fun liveNode(key: Int): AccessibilityNodeInfo? = liveNodes[key]
 }
 
 /** Copies Android's accessibility tree into plain [UiNode]s. */
