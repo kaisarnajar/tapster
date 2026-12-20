@@ -181,7 +181,7 @@ private fun ScreenText(text: String, actedOn: String?) {
             text.lines().forEachIndexed { n, line ->
                 if (n > 0) append('\n')
                 if (actedOn != null && line.startsWith("[$actedOn]")) {
-                    withStyle(SpanStyle(color = highlight, fontWeight = FontWeight.Bold)) { append("▶ ").append(line) }
+                    withStyle(SpanStyle(color = highlight, fontWeight = FontWeight.Bold)) { append("▶ "); append(line) }
                 } else append(line)
             }
         },
