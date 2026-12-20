@@ -173,4 +173,20 @@ class AgentLoopTest {
         assertTrue(executed.isEmpty())
         assertTrue(model.prompts[1].contains("Clock is already open"))
     }
+
+    @Test
+    fun permissionPromptHandsBack() = runBlocking {
+        val phone = object : PhoneController {
+            override suspend fun observe(): Observation {
+                val snap = ScreenSnapshot("com.google.android.permissioncontroller", emptyList(), 1080, 2400)
+                return Observation(snap, ScreenParser().parse(snap))
+            }
+            override suspend fun execute(command: DeviceCommand, on: Observation) = CommandResult(true, "ok")
+            override suspend fun screenshot(): ByteArray? = null
+        }
+        val model = ScriptedModel("""{"action":"back"}""")
+        val r = AgentLoop(phone, model, allow).run("search youtube")
+        assertEquals(RunStatus.NEEDS_USER, r.status)
+        assertTrue(model.prompts.isEmpty())
+    }
 }

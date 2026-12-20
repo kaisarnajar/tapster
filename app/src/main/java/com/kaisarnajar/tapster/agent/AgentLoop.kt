@@ -62,6 +62,15 @@ class AgentLoop(
                 listener.onStep(step, config.maxSteps, "Reading the screen")
                 val obs = current ?: phone.observe() ?: return finish(result(RunStatus.ERROR, "Tapster's accessibility service is off", step - 1))
 
+                // Android hides its permission prompts from accessibility services, and answering
+                // one is the user's call anyway.
+                if (obs.parsed.elements.isEmpty() && obs.parsed.packageName?.contains("permissioncontroller") == true) {
+                    val msg = "Android is asking you for a permission. Answer it, then run the task again."
+                    recorder.step(runId, StepRecord(step, obs.parsed.packageName, obs.parsed.text, false, "", "", "", "permission prompt",
+                        "HANDBACK", msg, false, false, com.kaisarnajar.tapster.llm.Usage(), 0.0, 0))
+                    return finish(result(RunStatus.NEEDS_USER, msg, step))
+                }
+
                 val wantShot = config.screenshots && provider.supportsImages && obs.parsed.needsScreenshot
                 val shot = if (wantShot) phone.screenshot() else null
                 val prompt = PromptBuilder.userPrompt(task, step, config.maxSteps, history, obs.parsed, notes, shot != null)
