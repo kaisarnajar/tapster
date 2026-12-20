@@ -108,7 +108,7 @@ class ActionPerformer(private val service: AccessibilityService) {
 
     private suspend fun scroll(cmd: DeviceCommand.Scroll, screen: CapturedScreen): CommandResult {
         val given = cmd.key?.let { screen.liveNode(it) }
-        val target = given?.let(::scrollableAround) ?: largestScrollable(screen)
+        val target = given?.let(::scrollableAround) ?: mainScrollable(screen)
         if (target != null) {
             val directional = when (cmd.direction) {
                 Direction.DOWN -> AccessibilityAction.ACTION_SCROLL_DOWN
@@ -144,10 +144,8 @@ class ActionPerformer(private val service: AccessibilityService) {
         return null
     }
 
-    private fun largestScrollable(screen: CapturedScreen): AccessibilityNodeInfo? =
-        screen.snapshot.allNodes().filter { it.scrollable && it.visible }
-            .maxByOrNull { it.bounds.width.toLong() * it.bounds.height }
-            ?.let { screen.liveNode(it.key) }
+    private fun mainScrollable(screen: CapturedScreen): AccessibilityNodeInfo? =
+        screen.snapshot.mainScrollable()?.let { screen.liveNode(it.key) }
 
     private fun bounds(node: AccessibilityNodeInfo) = Rect().also(node::getBoundsInScreen)
 

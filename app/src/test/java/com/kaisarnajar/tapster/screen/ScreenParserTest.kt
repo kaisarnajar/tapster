@@ -110,4 +110,12 @@ class ScreenParserTest {
         assertEquals("Do not disturb", sw.label)
         assertEquals(listOf("off"), sw.state)
     }
+
+    @Test
+    fun plainScrollMovesTheInnerListNotItsWrapper() {
+        val chip = node("android.widget.HorizontalScrollView", scrollable = true, b = Bounds(0, 300, 1080, 420))
+        val list = node("androidx.recyclerview.widget.RecyclerView", scrollable = true, b = Bounds(0, 281, 1080, 2340), children = listOf(chip))
+        val wrapper = node("android.widget.ScrollView", scrollable = true, b = Bounds(0, 0, 1080, 2340), children = listOf(list))
+        assertEquals("androidx.recyclerview.widget.RecyclerView", snap(node(children = listOf(wrapper))).mainScrollable()?.className)
+    }
 }

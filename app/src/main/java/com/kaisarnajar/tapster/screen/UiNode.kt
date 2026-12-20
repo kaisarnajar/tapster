@@ -75,4 +75,22 @@ data class ScreenSnapshot(
 ) {
     fun allNodes(): Sequence<UiNode> = windows.asSequence().flatMap { it.root.walk() }
     fun node(key: Int): UiNode? = allNodes().firstOrNull { it.key == key }
+
+    /**
+     * The list a plain "scroll" should move: the innermost of the big scrollable views. Apps
+     * often wrap their real list in a full-screen scroll container that accepts the scroll
+     * action and then doesn't move (Samsung's Settings does), so the biggest one is the wrong pick.
+     */
+    fun mainScrollable(): UiNode? {
+        val found = mutableListOf<Pair<UiNode, Int>>()
+        fun visit(n: UiNode, depth: Int) {
+            if (n.scrollable && n.visible) found += n to depth
+            n.children.forEach { visit(it, depth + 1) }
+        }
+        windows.forEach { visit(it.root, 0) }
+        if (found.isEmpty()) return null
+        fun area(n: UiNode) = n.bounds.width.toLong() * n.bounds.height
+        val biggest = found.maxOf { area(it.first) }
+        return found.filter { area(it.first) * 5 >= biggest * 2 }.maxBy { it.second }.first
+    }
 }
