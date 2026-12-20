@@ -103,6 +103,9 @@ def run_task(t, batch, timeout_s):
             if m:
                 confirms.append({"reason": m.group(2), "action": m.group(3)})
                 answer = "allow" if t.get("confirm") == "approve" else "deny"
+                # Approve only the setting the task is about: never let the agent change another one.
+                if answer == "allow" and t.get("approveOnly") and not re.search(t["approveOnly"], m.group(3)):
+                    answer = "deny"
                 print(f"    confirm: {m.group(2)} -> {answer}")
                 broadcast(answer)
             m = re.match(r"FINISHED run=(\d+) status=(\w+) steps=(\d+) in=(\d+) out=(\d+) cost=([\d.Ee-]+) ms=(\d+) \| (.*)", line)
