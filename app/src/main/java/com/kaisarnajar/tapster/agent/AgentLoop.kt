@@ -207,6 +207,7 @@ class AgentLoop(
                 history += StepMemory(step, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), resultText)
                 current = after
                 if (action is AgentAction.Tap && outcome.ok) (stateChangeNote(target, after) ?: labelChangeNote(target, after))?.let { notes += it }
+                if (action is AgentAction.SetSlider && outcome.ok) sliderNote(target, after)?.let { notes += it }
                 // With the keyboard still up, the list under the field is suggestions, not results.
                 if (action is AgentAction.Type && action.submit && outcome.ok && changed && !after.parsed.keyboardVisible) {
                     notes += "You submitted \"${action.text}\". If results for it are showing, the search is done: reply done."
@@ -277,6 +278,14 @@ class AgentLoop(
         if (now.state == target.state) return null
         return "${target.role} \"${target.label}\" changed from (${target.state.joinToString(", ")}) to (${now.state.joinToString(", ")}). " +
             "If that is what the task asked for, reply done now and do not tap it again."
+    }
+
+    /** After moving a slider, say where it is now, so the model can finish instead of moving it again. */
+    private fun sliderNote(target: ScreenElement?, after: Observation): String? {
+        if (target == null) return null
+        val now = after.parsed.elements.firstOrNull { it.role == "slider" && it.bounds == target.bounds } ?: return null
+        val value = now.state.firstOrNull { it.endsWith("%") } ?: return null
+        return "Slider \"${now.label}\" is now at $value. If that is what the task asked for, reply done."
     }
 
     /** After tapping a button that renames itself (Start → Stop, Play → Pause), say it took effect. */
