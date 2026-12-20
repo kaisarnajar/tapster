@@ -22,7 +22,7 @@ object ActionParser {
     private val json = Json { isLenient = true; ignoreUnknownKeys = true }
 
     fun parse(reply: String): AgentAction {
-        val obj = extractObject(reply) ?: throw ActionParseException("Reply had no JSON object")
+        val obj = extractObject(reply) ?: salvage(reply) ?: throw ActionParseException("Reply had no JSON object")
         return parse(obj)
     }
 
@@ -74,6 +74,20 @@ object ActionParser {
                 AgentAction.AskUser(str(o, "question", "message", "text", "reason") ?: "I need your help to continue", thought)
             else -> throw ActionParseException("Unknown action \"$name\"")
         }
+    }
+
+    /**
+     * A reply cut off mid-object (the model ran out of tokens in a long field): keep the
+     * complete "key": value pairs that came through, if one of them is the action.
+     */
+    fun salvage(text: String): JsonObject? {
+        val start = text.indexOf('{').takeIf { it >= 0 } ?: return null
+        val body = text.substring(start)
+        val pair = Regex("\"(\\w+)\"\\s*:\\s*(\"(?:[^\"\\\\]|\\\\.)*\"|-?\\d+|true|false)")
+        val fields = pair.findAll(body).associate { it.groupValues[1] to it.groupValues[2] }
+        if ("action" !in fields) return null
+        val rebuilt = fields.entries.joinToString(",", "{", "}") { "\"${it.key}\":${it.value}" }
+        return runCatching { json.parseToJsonElement(rebuilt).jsonObject }.getOrNull()
     }
 
     /** The first balanced {...} in [text], parsed; null when there's none that parses. */

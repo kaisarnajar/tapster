@@ -39,4 +39,9 @@ class ActionParserTest {
         assertThrows(ActionParseException::class.java) { ActionParser.parse("""{"action":"dance"}""") }
         assertThrows(ActionParseException::class.java) { ActionParser.parse("no json here") }
     }
+
+    @Test fun cutOffReplyKeepsItsCompleteFields() {
+        val a = ActionParser.parse("""{"action": "tap", "element": 7, "thought": "The screen shows a long list and I think""")
+        assertEquals(AgentAction.Tap(7), a)
+    }
 }
