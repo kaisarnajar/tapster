@@ -79,8 +79,15 @@ def run_steps(run_id):
     return []
 
 
+# Apps whose leftover screens would change where a task starts. On Samsung, Settings pages such
+# as Modes and Routines live in their own app, so stopping Settings alone isn't enough.
+FRESH_START = ["com.android.settings", "com.samsung.android.app.routines"]
+
+
 def run_task(t, batch, timeout_s):
     shell("input keyevent KEYCODE_HOME")
+    for pkg in FRESH_START:
+        shell(f"am force-stop {pkg}")
     for c in t.get("setup", []):
         shell(c)
     time.sleep(1.5)
