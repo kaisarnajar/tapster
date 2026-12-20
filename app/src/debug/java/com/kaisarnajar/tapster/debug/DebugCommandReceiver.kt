@@ -66,8 +66,13 @@ class DebugCommandReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 scope.launch {
                     try {
+                        val screens = intent.getBooleanExtra("screens", false)
                         dao.stepsOnce(runId).forEach { st ->
                             Log.i(TAG, "STEPLOG ${st.number} | ${st.action} | ${st.gate} | ${st.result.replace('\n', ' ')}")
+                            if (screens) {
+                                st.screenText.lines().forEach { Log.i(TAG, "STEPLOG     $it") }
+                                Log.i(TAG, "STEPLOG     reply: ${st.modelReply.replace('\n', ' ').take(400)}")
+                            }
                         }
                         Log.i(TAG, "STEPLOG end")
                     } finally { pending.finish() }
