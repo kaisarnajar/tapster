@@ -27,4 +27,12 @@ class StuckDetectorTest {
         d.record("tap [3]", "a", false)
         assertTrue(d.record("tap [4]", "a", false) is StuckDetector.Verdict.PressBack)
     }
+
+    @Test fun flippingASwitchBackAndForthIsCaught() {
+        val d = StuckDetector()
+        val v = (1..6).map { d.record(if (it % 2 == 1) "tap [8]" else "tap [6]", "s$it", true) }
+        assertEquals(StuckDetector.Verdict.Fine, v[2])
+        assertTrue(v[3] is StuckDetector.Verdict.Hint)
+        assertTrue(v[5] is StuckDetector.Verdict.GiveUp)
+    }
 }

@@ -34,9 +34,14 @@ class StuckDetector(
         if (screens.size > 6) screens.removeFirst()
 
         val repeats = recent.count { it == recent.last() }
+        val alternating = alternatingRun()
         val bouncing = screens.size >= 6 && screens.distinct().size == 2
         return when {
-            noChange >= giveUpAfter || repeats >= 5 -> Verdict.GiveUp("Stuck: the last actions didn't move the task forward")
+            noChange >= giveUpAfter || repeats >= 5 || alternating >= 6 -> Verdict.GiveUp("Stuck: the last actions didn't move the task forward")
+            alternating >= 4 -> Verdict.Hint(
+                "You are alternating between two actions (${recent.last()} and ${recent[recent.size - 2]}), undoing each one. " +
+                    "Stop: if the screen shows the task is complete, reply done."
+            )
             noChange >= backAfter || repeats >= 4 -> Verdict.PressBack(
                 "Several actions changed nothing, so Back was pressed. Look at the screen again and choose a different way."
             )
@@ -47,6 +52,14 @@ class StuckDetector(
             )
             else -> Verdict.Fine
         }
+    }
+
+    /** How many of the latest actions go A, B, A, B… with A ≠ B. */
+    private fun alternatingRun(): Int {
+        if (recent.size < 2 || recent.last() == recent[recent.size - 2]) return 0
+        var n = 2
+        while (n < recent.size && recent[recent.size - 1 - n] == recent[recent.size - 1 - n + 2]) n++
+        return n
     }
 
     fun reset() {
