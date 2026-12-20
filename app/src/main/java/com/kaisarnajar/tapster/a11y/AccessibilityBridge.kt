@@ -48,6 +48,15 @@ class AccessibilityBridge @Inject constructor() {
         }
     }
 
+    /** Reads the screen now, or null when the service is off. */
+    fun capture(): CapturedScreen? = service?.let { TreeCapture.capture(it, it.packageName) }
+
+    /** Does [command] on [screen]'s live views. */
+    suspend fun perform(command: DeviceCommand, screen: CapturedScreen): CommandResult {
+        val s = service ?: return CommandResult(false, "Accessibility service is off")
+        return ActionPerformer(s).perform(command, screen)
+    }
+
     /**
      * Waits until the screen has been quiet for [quietMs] (animations done, list loaded), or
      * [maxMs] at most. Returns how long it waited.
