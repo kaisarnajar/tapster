@@ -20,6 +20,7 @@ import javax.inject.Inject
  *
  *   adb shell am broadcast -a com.kaisarnajar.tapster.debug.COMMAND --es cmd run --es task "open the clock app"
  *   cmd = run | stop | allow | deny | dump | download | provider (--es id local|claude|gemini)
+ *         steps (--el runId N) | mark (--el runId N --es evalId X --es batch B --ez passed true|false --es note T)
  *
  * Results are written to logcat under the tag TapsterDebug.
  */
@@ -30,6 +31,7 @@ class DebugCommandReceiver : BroadcastReceiver() {
     @Inject lateinit var downloads: ModelDownloads
     @Inject lateinit var settings: SettingsRepository
     @Inject lateinit var bridge: com.kaisarnajar.tapster.a11y.AccessibilityBridge
+    @Inject lateinit var dao: com.kaisarnajar.tapster.data.db.RunDao
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -57,6 +59,29 @@ class DebugCommandReceiver : BroadcastReceiver() {
                     val parsed = com.kaisarnajar.tapster.screen.ScreenParser().parse(captured.snapshot)
                     parsed.text.lines().forEach { Log.i(TAG, "DUMP $it") }
                     Log.i(TAG, "DUMP needsScreenshot=${parsed.needsScreenshot} fingerprint=${parsed.fingerprint}")
+                }
+            }
+            "steps" -> {
+                val runId = intent.getLongExtra("runId", -1)
+                val pending = goAsync()
+                scope.launch {
+                    try {
+                        dao.stepsOnce(runId).forEach { st ->
+                            Log.i(TAG, "STEPLOG ${st.number} | ${st.action} | ${st.gate} | ${st.result.replace('\n', ' ')}")
+                        }
+                        Log.i(TAG, "STEPLOG end")
+                    } finally { pending.finish() }
+                }
+            }
+            "mark" -> {
+                val runId = intent.getLongExtra("runId", -1)
+                val pending = goAsync()
+                scope.launch {
+                    try {
+                        dao.markEval(runId, intent.getStringExtra("evalId").orEmpty(), intent.getStringExtra("batch").orEmpty(),
+                            intent.getBooleanExtra("passed", false), intent.getStringExtra("note"))
+                        Log.i(TAG, "MARKED $runId")
+                    } finally { pending.finish() }
                 }
             }
             "stop" -> runner.stop()
