@@ -161,6 +161,19 @@ class AgentLoop(
                     }
                 }
 
+                // Typing what the field already holds changes nothing; point at the results instead.
+                if (action is AgentAction.Type && target != null && target.label.trim().equals(action.text.trim(), ignoreCase = true)) {
+                    val msg = "The field already contains \"${action.text}\"; nothing done"
+                    recorder.step(runId, record(action.thought, action.describe(), "", msg, true, false))
+                    history += StepMemory(step, action.describe(), msg)
+                    notes += "\"${action.text}\" is already typed. Tap the matching result in the list below it."
+                    if (stuck.record("type:" + action.text.lowercase(), obs.parsed.fingerprint, false) is StuckDetector.Verdict.GiveUp) {
+                        return finish(result(RunStatus.FAILED, "Stuck: kept typing text that was already there", step))
+                    }
+                    current = obs
+                    continue
+                }
+
                 // Small models often re-open the app they're already in; that resets its screen. Skip it.
                 if (action is AgentAction.OpenApp && isFrontApp(action.app, obs)) {
                     val msg = "${obs.parsed.appLabel ?: action.app} is already open; nothing done"
@@ -188,7 +201,7 @@ class AgentLoop(
                 current = after
 
                 if (action !is AgentAction.Wait) {
-                    when (val v = stuck.record(action.describe(), after.parsed.fingerprint, changed && outcome.ok)) {
+                    when (val v = stuck.record(stuckKey(action), after.parsed.fingerprint, changed && outcome.ok)) {
                         StuckDetector.Verdict.Fine -> Unit
                         is StuckDetector.Verdict.Hint -> notes += v.note
                         is StuckDetector.Verdict.PressBack -> {
@@ -242,6 +255,10 @@ class AgentLoop(
             is AgentAction.Done, is AgentAction.Fail, is AgentAction.AskUser -> error("terminal")
         }
     }
+
+    /** Typing the same text counts as the same action, whichever field number it names. */
+    private fun stuckKey(action: AgentAction) =
+        if (action is AgentAction.Type) "type:" + action.text.lowercase() else action.describe()
 
     private fun isFrontApp(name: String, obs: Observation): Boolean {
         fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]"), "")

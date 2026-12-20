@@ -189,4 +189,24 @@ class AgentLoopTest {
         assertEquals(RunStatus.NEEDS_USER, r.status)
         assertTrue(model.prompts.isEmpty())
     }
+
+    @Test
+    fun typingWhatTheFieldHoldsIsSkipped() = runBlocking {
+        val executed = mutableListOf<DeviceCommand>()
+        val phone = object : PhoneController {
+            override suspend fun observe(): Observation {
+                val root = UiNode(1, children = listOf(
+                    UiNode(2, "android.widget.EditText", text = "auto-rotate", editable = true, bounds = Bounds(0, 0, 900, 100)),
+                    UiNode(3, "android.widget.Button", text = "Auto rotate", clickable = true, bounds = Bounds(0, 200, 900, 300))))
+                val snap = ScreenSnapshot("com.android.settings", listOf(UiWindow(null, "com.android.settings", "APPLICATION", root)), 1080, 2400)
+                return Observation(snap, ScreenParser().parse(snap))
+            }
+            override suspend fun execute(command: DeviceCommand, on: Observation): CommandResult { executed += command; return CommandResult(true, "ok") }
+            override suspend fun screenshot(): ByteArray? = null
+        }
+        val model = ScriptedModel("""{"action":"type","element":1,"text":"auto-rotate"}""", """{"action":"done","summary":"x"}""")
+        AgentLoop(phone, model, allow).run("turn off auto-rotate")
+        assertTrue(executed.isEmpty())
+        assertTrue(model.prompts[1].contains("is already typed"))
+    }
 }
