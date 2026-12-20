@@ -86,7 +86,8 @@ class ScreenParser(
         }
         val text = buildString {
             append("App: ").append(appLabel?.let { "$it (${snapshot.packageName})" } ?: snapshot.packageName ?: "unknown")
-            snapshot.windows.drop(1).mapNotNull { it.title }.filter { it.isNotBlank() }.distinct().takeIf { it.isNotEmpty() }?.let {
+            snapshot.windows.filter { it.packageName != snapshot.packageName }.mapNotNull { it.title }
+                .filter { it.isNotBlank() }.distinct().takeIf { it.isNotEmpty() }?.let {
                 append("\nAlso on screen: ").append(it.joinToString(", "))
             }
             if (snapshot.keyboardVisible) append("\nKeyboard: open")
