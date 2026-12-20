@@ -131,4 +131,13 @@ class ScreenParserTest {
         assertEquals("radio", dark.role)
         assertEquals(listOf("on"), dark.state)
     }
+
+    @Test
+    fun switchNamedOnlyByItsStateTakesTheHeadingAbove() {
+        val parsed = ScreenParser().parse(snap(node(children = listOf(
+            node("android.widget.TextView", text = "Bluetooth", b = Bounds(40, 100, 600, 160)),
+            node("android.widget.Switch", text = "Off", clickable = true, checkable = true, b = Bounds(40, 200, 1000, 300))
+        ))))
+        assertEquals("[2] switch \"Bluetooth\" (off)", parsed.elements[1].line())
+    }
 }

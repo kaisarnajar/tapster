@@ -58,6 +58,15 @@ class ScreenParser(
     private val maxLabel: Int = 80
 ) {
 
+    /**
+     * A switch whose only name is its state ("Off") belongs to the heading above it, as in
+     * Samsung's Bluetooth panel: "Bluetooth" / switch "Off". The nearest plain text before it.
+     */
+    private fun headingBefore(ordered: List<Pending>, i: Int): String? =
+        (i - 1 downTo maxOf(0, i - 4)).map { ordered[it] }
+            .firstOrNull { it.abilities.isEmpty() && it.label.isNotBlank() && it.label.trim().lowercase() !in STATE_WORDS }
+            ?.label
+
     fun parse(snapshot: ScreenSnapshot, appLabel: String? = null): ParsedScreen {
         val raw = mutableListOf<Pending>()
         for ((windowOrder, window) in snapshot.windows.withIndex()) {
@@ -77,7 +86,7 @@ class ScreenParser(
                 index = i + 1,
                 key = p.node.key,
                 role = p.role,
-                label = p.label,
+                label = if (p.state.isNotEmpty() && p.label.trim().lowercase() in STATE_WORDS) headingBefore(ordered, i) ?: p.label else p.label,
                 state = p.state,
                 abilities = p.abilities,
                 bounds = p.node.bounds,
@@ -250,3 +259,5 @@ class ScreenParser(
         }
     }
 }
+
+private val STATE_WORDS = setOf("on", "off")
