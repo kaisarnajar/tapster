@@ -97,4 +97,17 @@ class ScreenParserTest {
         val parsed = ScreenParser().parse(snap(node(children = listOf(list))))
         assertEquals(listOf("Wi-Fi"), parsed.elements.map { it.label })
     }
+
+    @Test
+    fun unnamedSwitchTakesItsRowsTitle() {
+        val row = node(b = Bounds(0, 0, 1080, 150), children = listOf(
+            node("android.widget.TextView", text = "Do not disturb", b = Bounds(40, 20, 700, 80)),
+            node("android.widget.TextView", text = "Off", b = Bounds(40, 90, 700, 130)),
+            node("android.widget.Switch", id = "android:id/switch_widget", clickable = true, checkable = true, b = Bounds(900, 40, 1040, 110))
+        ))
+        val parsed = ScreenParser().parse(snap(node(children = listOf(row))))
+        val sw = parsed.elements.single { it.role == "switch" }
+        assertEquals("Do not disturb", sw.label)
+        assertEquals(listOf("off"), sw.state)
+    }
 }

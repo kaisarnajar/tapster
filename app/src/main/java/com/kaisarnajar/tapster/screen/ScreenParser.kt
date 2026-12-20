@@ -118,7 +118,11 @@ class ScreenParser(
         val abilities: Set<Ability>
     )
 
-    private fun collect(node: UiNode, window: Int, consumed: MutableSet<Int>, out: MutableList<Pending>) {
+    /**
+     * @param rowText the words of the row this node sits in, so an unnamed switch can be called
+     *   after its row ("Do not disturb") instead of its view id.
+     */
+    private fun collect(node: UiNode, window: Int, consumed: MutableSet<Int>, out: MutableList<Pending>, rowText: String = "") {
         if (!node.visible && node.children.none { it.visible }) return
         val abilities = abilitiesOf(node)
         if (node.visible && abilities.isNotEmpty() && !node.bounds.isEmpty) {
@@ -127,7 +131,7 @@ class ScreenParser(
                 own.isNotEmpty() -> own
                 Ability.SCROLL in abilities && Ability.TAP !in abilities -> ""
                 else -> innerText(node, consumed)
-            }.ifEmpty { idLabel(node.viewId) }
+            }.ifEmpty { if (node.checkable) rowText.substringBefore(" · ") else "" }.ifEmpty { idLabel(node.viewId) }
             if (own.isNotEmpty() && Ability.SCROLL !in abilities) markInner(node, consumed)
             val scrollOnly = abilities == setOf(Ability.SCROLL)
             // Unnamed scroll containers are noise: "scroll down" with no element finds the main list.
@@ -142,7 +146,10 @@ class ScreenParser(
             val t = node.text?.trim().orEmpty()
             if (t.isNotEmpty()) out += Pending(node, window, "text", t.take(maxLabel), emptyList(), emptySet())
         }
-        node.children.forEach { collect(it, window, consumed, out) }
+        val words = node.children.filter { !(it.clickable || it.editable || it.checkable) }
+            .flatMap { c -> c.walk().filter { !(it.clickable || it.editable || it.checkable) }.map(::ownLabel).filter { it.isNotEmpty() }.toList() }
+            .joinToString(" · ")
+        node.children.forEach { collect(it, window, consumed, out, words.ifEmpty { rowText }) }
     }
 
     private fun abilitiesOf(n: UiNode): Set<Ability> = buildSet {
