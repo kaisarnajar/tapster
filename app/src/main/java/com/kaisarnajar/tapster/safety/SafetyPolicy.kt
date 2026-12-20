@@ -51,7 +51,9 @@ class SafetyPolicy : ActionGate {
         }
 
         val kind = classify(action, target, pkg) ?: return GateDecision.Allow
-        val key = "${kind.name}|$pkg|${target?.label}|${(action as? AgentAction.Type)?.text}"
+        // The element's state is part of the key: approving "turn Bluetooth on" must not also
+        // approve turning it back off.
+        val key = "${kind.name}|$pkg|${target?.label}|${target?.state?.joinToString(",")}|${(action as? AgentAction.Type)?.text}"
         if (key in approved) return GateDecision.Allow
         approved += key
         return GateDecision.Confirm(kind.reason)

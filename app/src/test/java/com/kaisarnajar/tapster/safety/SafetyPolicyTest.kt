@@ -82,4 +82,14 @@ class SafetyPolicyTest {
         assertTrue(check(o, AgentAction.Type(1, "hunter2"), task) is GateDecision.HandBack)
         assertEquals(GateDecision.Allow, check(o, AgentAction.Type(1, "accounts.google.com"), task))
     }
+
+    @Test fun approvingOneWayDoesNotApproveTheOther() {
+        val policy = SafetyPolicy()
+        fun sw(on: Boolean) = screen("com.android.settings",
+            UiNode(1, "android.widget.Switch", text = "Bluetooth", clickable = true, checkable = true, checked = on, bounds = Bounds(0, 0, 200, 90)))
+        val turnOn = policy.check(AgentAction.Tap(1), sw(false), "turn on bluetooth")
+        assertTrue(turnOn is GateDecision.Confirm)
+        assertEquals(GateDecision.Allow, policy.check(AgentAction.Tap(1), sw(false), "turn on bluetooth"))
+        assertTrue(policy.check(AgentAction.Tap(1), sw(true), "turn on bluetooth") is GateDecision.Confirm)
+    }
 }
