@@ -41,11 +41,12 @@ class HistoryViewModel @Inject constructor(private val runs: RunRepository) : Vi
 
 /** Every task you ran, newest first. Tap one to replay it step by step. */
 @Composable
-fun HistoryScreen(onOpenRun: (Long) -> Unit, vm: HistoryViewModel = hiltViewModel()) {
+fun HistoryScreen(onOpenRun: (Long) -> Unit, onOpenEvals: () -> Unit, vm: HistoryViewModel = hiltViewModel()) {
     val runs by vm.items.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(20.dp, 20.dp, 8.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("History", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = onOpenEvals) { Text("Evals") }
             if (runs.isNotEmpty()) TextButton(onClick = { vm.clearHistory() }) { Text("Clear all") }
         }
         if (runs.isEmpty()) {

@@ -20,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.kaisarnajar.tapster.ui.evals.EvalsScreen
 import com.kaisarnajar.tapster.ui.history.HistoryScreen
 import com.kaisarnajar.tapster.ui.home.HomeScreen
 import com.kaisarnajar.tapster.ui.replay.ReplayScreen
@@ -30,6 +31,7 @@ object Routes {
     const val HISTORY = "history"
     const val SETTINGS = "settings"
     const val REPLAY = "replay/{runId}"
+    const val EVALS = "evals"
     fun replay(runId: Long) = "replay/$runId"
 }
 
@@ -75,7 +77,10 @@ fun TapsterNavHost() {
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) { launchSingleTop = true } }
                 )
             }
-            composable(Routes.HISTORY) { HistoryScreen(onOpenRun = { nav.navigate(Routes.replay(it)) }) }
+            composable(Routes.HISTORY) {
+                HistoryScreen(onOpenRun = { nav.navigate(Routes.replay(it)) }, onOpenEvals = { nav.navigate(Routes.EVALS) })
+            }
+            composable(Routes.EVALS) { EvalsScreen(onBack = { nav.popBackStack() }, onOpenRun = { nav.navigate(Routes.replay(it)) }) }
             composable(Routes.SETTINGS) { SettingsScreen() }
             composable(Routes.REPLAY, arguments = listOf(navArgument("runId") { type = NavType.LongType })) {
                 ReplayScreen(onBack = { nav.popBackStack() })
