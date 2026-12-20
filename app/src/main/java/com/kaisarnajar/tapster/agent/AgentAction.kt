@@ -17,6 +17,8 @@ sealed interface AgentAction {
     data class OpenApp(val app: String, override val thought: String = "") : AgentAction
     data class Back(override val thought: String = "") : AgentAction
     data class Home(override val thought: String = "") : AgentAction
+    /** Pulls down the quick settings panel: flashlight, Wi-Fi, Bluetooth, Do Not Disturb tiles. */
+    data class QuickSettings(override val thought: String = "") : AgentAction
     data class Wait(val seconds: Int = 2, override val thought: String = "") : AgentAction
     /** The task is finished; [summary] is told to the user. */
     data class Done(val summary: String, override val thought: String = "") : AgentAction
@@ -35,6 +37,7 @@ sealed interface AgentAction {
         is OpenApp -> "open $app"
         is Back -> "back"
         is Home -> "home"
+        is QuickSettings -> "open quick settings"
         is Wait -> "wait ${seconds}s"
         is Done -> "done: $summary"
         is Fail -> "give up: $reason"

@@ -44,4 +44,8 @@ class ActionParserTest {
         val a = ActionParser.parse("""{"action": "tap", "element": 7, "thought": "The screen shows a long list and I think""")
         assertEquals(AgentAction.Tap(7), a)
     }
+
+    @Test fun quickSettings() {
+        assertEquals(AgentAction.QuickSettings("tiles"), ActionParser.parse("""{"thought":"tiles","action":"quick_settings"}"""))
+    }
 }

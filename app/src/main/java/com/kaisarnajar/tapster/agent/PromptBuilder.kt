@@ -25,6 +25,7 @@ Actions:
 - type {"element": <n>, "text": "<text>", "submit": <true|false>}: replaces the text in an input. submit presses Enter.
 - scroll {"direction": "down"|"up"|"left"|"right"}: to find elements that are not on the list yet.
 - back, home, wait
+- quick_settings: pull down the quick settings panel, the fastest way to flashlight, Wi-Fi, Bluetooth, Do Not Disturb, rotation and similar toggles.
 - done {"summary": "<what you did>"}: only when the current screen shows the task is complete.
 - fail {"reason": "<why>"}: when the task is impossible.
 - ask_user {"question": "<question>"}: when you need something only the user knows or must do.

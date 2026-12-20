@@ -14,6 +14,7 @@ sealed interface DeviceCommand {
     data object Back : DeviceCommand
     data object Home : DeviceCommand
     data object Notifications : DeviceCommand
+    data object QuickSettings : DeviceCommand
     data class Wait(val millis: Long) : DeviceCommand
 }
 

@@ -237,6 +237,7 @@ class AgentLoop(
             is AgentAction.OpenApp -> DeviceCommand.OpenApp(action.app)
             is AgentAction.Back -> DeviceCommand.Back
             is AgentAction.Home -> DeviceCommand.Home
+            is AgentAction.QuickSettings -> DeviceCommand.QuickSettings
             is AgentAction.Wait -> DeviceCommand.Wait(action.seconds * 1000L)
             is AgentAction.Done, is AgentAction.Fail, is AgentAction.AskUser -> error("terminal")
         }

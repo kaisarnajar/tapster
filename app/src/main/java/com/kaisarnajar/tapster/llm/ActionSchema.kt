@@ -3,7 +3,7 @@ package com.kaisarnajar.tapster.llm
 /** The JSON shape of one action, shared by every provider (tool schema or constrained output). */
 object ActionSchema {
 
-    val actions = listOf("tap", "long_press", "type", "scroll", "open_app", "back", "home", "wait", "done", "fail", "ask_user")
+    val actions = listOf("tap", "long_press", "type", "scroll", "open_app", "back", "home", "quick_settings", "wait", "done", "fail", "ask_user")
 
     /** Property name to JSON-schema fragment. */
     val properties: Map<String, Map<String, Any>> = linkedMapOf(

@@ -27,6 +27,7 @@ class ActionPerformer(private val service: AccessibilityService) {
         DeviceCommand.Back -> global(AccessibilityService.GLOBAL_ACTION_BACK, "Pressed Back")
         DeviceCommand.Home -> global(AccessibilityService.GLOBAL_ACTION_HOME, "Went to the home screen")
         DeviceCommand.Notifications -> global(AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS, "Opened the notification shade")
+        DeviceCommand.QuickSettings -> global(AccessibilityService.GLOBAL_ACTION_QUICK_SETTINGS, "Opened quick settings")
         is DeviceCommand.Wait -> { delay(command.millis.coerceIn(0, 10_000)); CommandResult(true, "Waited ${command.millis} ms") }
     }
 

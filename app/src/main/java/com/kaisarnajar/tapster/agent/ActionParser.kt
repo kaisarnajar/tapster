@@ -65,6 +65,7 @@ object ActionParser {
                     ?: str(o, "text") ?: throw ActionParseException("open_app needs \"app\""), thought)
             "back", "go_back", "press_back" -> AgentAction.Back(thought)
             "home", "go_home", "press_home" -> AgentAction.Home(thought)
+            "quick_settings", "open_quick_settings", "quick_panel", "notification_panel", "notifications" -> AgentAction.QuickSettings(thought)
             "wait", "sleep" -> AgentAction.Wait((int(o, "seconds", "secs", "duration") ?: 2).coerceIn(1, 10), thought)
             "done", "finish", "finished", "complete", "completed", "success", "stop" ->
                 AgentAction.Done(str(o, "summary", "message", "result", "text") ?: thought.ifEmpty { "Done" }, thought)
