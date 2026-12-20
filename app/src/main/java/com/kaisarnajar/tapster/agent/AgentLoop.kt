@@ -78,6 +78,7 @@ class AgentLoop(
                 if (step == 1) TaskHints.start(task)?.let { notes += it }
                 TaskHints.reached(task, obs.parsed)?.let { notes += it }
                 TaskHints.pageReached(task, obs.parsed)?.let { notes += it }
+                TaskHints.addressReached(task, obs.parsed)?.let { notes += it }
                 TaskHints.recheck(task, obs.parsed, tappedInQuickSettings)?.let { notes += it }
                 val prompt = PromptBuilder.userPrompt(task, step, config.maxSteps, history, obs.parsed, notes, shot != null)
                 notes.clear()
@@ -108,8 +109,9 @@ class AgentLoop(
                     parsedAction is AgentAction.Scroll && parsedAction.element != null && obs.parsed.element(parsedAction.element) == null ->
                         parsedAction.copy(element = null)
                     // A web address only opens on Enter; small models often leave submit off.
-                    parsedAction is AgentAction.Type && !parsedAction.submit && WEB_ADDRESS.matches(parsedAction.text.trim()) ->
-                        parsedAction.copy(submit = true)
+                    // A web address goes in the browser's address bar, with Enter, whatever field was named.
+                    parsedAction is AgentAction.Type && WEB_ADDRESS.matches(parsedAction.text.trim()) ->
+                        parsedAction.copy(submit = true, element = TaskHints.addressBar(obs.parsed)?.index ?: parsedAction.element)
                     else -> parsedAction
                 }
 

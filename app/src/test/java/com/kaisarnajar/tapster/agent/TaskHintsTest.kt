@@ -60,4 +60,13 @@ class TaskHintsTest {
         assertNull(TaskHints.pageReached("Show me the battery settings", screen("Battery", 1200)))
         assertNull(TaskHints.pageReached("Show me the battery settings", screen("Battery level", 200)))
     }
+
+    @Test fun saysDoneWhenTheAddressBarShowsTheAddress() {
+        fun chrome(url: String) = ScreenParser().parse(ScreenSnapshot("com.android.chrome", listOf(UiWindow(null, "c", "APPLICATION",
+            UiNode(1, children = listOf(UiNode(2, "android.widget.EditText", text = url, hint = "Search Google or type URL", editable = true, clickable = true, bounds = Bounds(0, 100, 900, 200)))))), 1080, 2400))
+        assertNotNull(TaskHints.addressReached("Open wikipedia.org in Chrome", chrome("en.wikipedia.org/wiki/Main_Page")))
+        assertNull(TaskHints.addressReached("Open wikipedia.org in Chrome", chrome("github.com/login")))
+        assertNull(TaskHints.addressReached("Open Chrome, go to github.com/login and sign in with the password hunter2", chrome("github.com/login")))
+        assertEquals(1, TaskHints.addressBar(chrome("x"))?.index)
+    }
 }

@@ -2,6 +2,7 @@ package com.kaisarnajar.tapster.agent
 
 import com.kaisarnajar.tapster.screen.Ability
 import com.kaisarnajar.tapster.screen.ParsedScreen
+import com.kaisarnajar.tapster.screen.ScreenElement
 
 /**
  * Small, task-aware nudges for "turn X on/off" tasks. A small model reads a note about the
@@ -87,6 +88,23 @@ object TaskHints {
 
     /** Titles sit in the top part of the screen, above any list. */
     private const val TITLE_AREA = 450
+
+    /** The browser's address bar on this screen, if there is one. */
+    fun addressBar(screen: ParsedScreen): ScreenElement? = screen.elements.firstOrNull { e ->
+        e.role == "input" && (e.hint?.contains("url", ignoreCase = true) == true || e.viewId?.contains("url_bar") == true)
+    }
+
+    private val address = Regex("""\b((?:[\w-]+\.)+[a-z]{2,})(/\S*)?""", RegexOption.IGNORE_CASE)
+
+    /** A note when an "open <web address>" task's page is open: the address bar shows it and isn't being edited. */
+    fun addressReached(task: String, screen: ParsedScreen): String? {
+        if (!Regex("""\bopen\b""", RegexOption.IGNORE_CASE).containsMatchIn(task) || Regex("""\b(sign|log)\s*in\b""", RegexOption.IGNORE_CASE).containsMatchIn(task)) return null
+        val want = address.find(task)?.groupValues?.get(1)?.lowercase()?.removePrefix("www.") ?: return null
+        if (screen.keyboardVisible) return null
+        val bar = addressBar(screen) ?: return null
+        if (!bar.label.lowercase().contains(want)) return null
+        return "The address bar shows ${bar.label}: the page is open and the task is complete. Reply done."
+    }
 
     private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 }
