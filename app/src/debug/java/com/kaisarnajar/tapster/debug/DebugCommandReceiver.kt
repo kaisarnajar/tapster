@@ -1,0 +1,71 @@
+package com.kaisarnajar.tapster.debug
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+import com.kaisarnajar.tapster.agent.AgentRunner
+import com.kaisarnajar.tapster.data.settings.SettingsRepository
+import com.kaisarnajar.tapster.llm.local.ModelCatalog
+import com.kaisarnajar.tapster.llm.local.download.ModelDownloads
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+/**
+ * Debug builds only. Drives Tapster from adb; only the shell (which holds DUMP) can send it.
+ *
+ *   adb shell am broadcast -a com.kaisarnajar.tapster.debug.COMMAND --es cmd run --es task "open the clock app"
+ *   cmd = run | stop | allow | deny | download | provider (--es id local|claude|gemini)
+ *
+ * Results are written to logcat under the tag TapsterDebug.
+ */
+@AndroidEntryPoint
+class DebugCommandReceiver : BroadcastReceiver() {
+
+    @Inject lateinit var runner: AgentRunner
+    @Inject lateinit var downloads: ModelDownloads
+    @Inject lateinit var settings: SettingsRepository
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onReceive(context: Context, intent: Intent) {
+        val cmd = intent.getStringExtra("cmd").orEmpty()
+        Log.i(TAG, "command: $cmd")
+        when (cmd) {
+            "run" -> {
+                val task = intent.getStringExtra("task").orEmpty()
+                val pending = goAsync()
+                scope.launch {
+                    try {
+                        val error = runner.start(task) { runId, r ->
+                            Log.i(TAG, "RESULT run=$runId status=${r.status} steps=${r.steps} cost=${r.costUsd} ms=${r.durationMs} summary=${r.summary}")
+                        }
+                        Log.i(TAG, if (error == null) "STARTED $task" else "REFUSED $error")
+                    } finally {
+                        pending.finish()
+                    }
+                }
+            }
+            "stop" -> runner.stop()
+            "allow" -> runner.answer(true)
+            "deny" -> runner.answer(false)
+            "download" -> {
+                val model = ModelCatalog.byId(intent.getStringExtra("id").orEmpty()) ?: ModelCatalog.GEMMA_4_E2B
+                downloads.start(model, allowMobileData = false)
+                Log.i(TAG, "DOWNLOAD started ${model.id}")
+            }
+            "provider" -> {
+                val id = intent.getStringExtra("id").orEmpty()
+                val pending = goAsync()
+                scope.launch { try { settings.setProvider(id); Log.i(TAG, "PROVIDER $id") } finally { pending.finish() } }
+            }
+            else -> Log.w(TAG, "unknown command: $cmd")
+        }
+    }
+
+    companion object { const val TAG = "TapsterDebug" }
+}
