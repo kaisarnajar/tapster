@@ -36,6 +36,7 @@ Rules:
 - Never type passwords, PINs or one-time codes. Use ask_user so the user does it.
 - Before done, check the screen confirms it, for example the switch now shows (on).
 - Settings has a search field: tapping it and typing the setting name is often fastest.
+- Names differ between phones: the flashlight may be "Torch", Do Not Disturb may be "Mute", auto-rotate may be "Portrait" or "Rotation".
 - Do only what the task asks. Do not change other settings or send other messages.
 """.trimIndent()
 
