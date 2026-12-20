@@ -125,7 +125,9 @@ class ScreenParser(
     private fun collect(node: UiNode, window: Int, consumed: MutableSet<Int>, out: MutableList<Pending>, rowText: String = "") {
         if (!node.visible && node.children.none { it.visible }) return
         val abilities = abilitiesOf(node)
-        if (node.visible && abilities.isNotEmpty() && !node.bounds.isEmpty) {
+        // A radio or switch folded into its row (below) isn't listed on its own.
+        val folded = node.checkable && !node.clickable && node.key in consumed
+        if (node.visible && abilities.isNotEmpty() && !node.bounds.isEmpty && !folded) {
             val own = ownLabel(node)
             val label = when {
                 own.isNotEmpty() -> own
@@ -137,7 +139,13 @@ class ScreenParser(
             // Unnamed scroll containers are noise: "scroll down" with no element finds the main list.
             val keep = if (scrollOnly) label.isNotEmpty() && !label.startsWith("id:")
                 else label.isNotEmpty() || Ability.TYPE in abilities || node.checkable
-            if (keep) out += Pending(node, window, roleOf(node, abilities), label.take(maxLabel), stateOf(node), abilities)
+            // A clickable row whose only control is a radio or switch that can't be tapped by
+            // itself ("Dark" over its radio button): one element, carrying the control's state.
+            val control = if (node.clickable && !node.checkable) foldableControl(node) else null
+            if (control != null) consumed += control.key
+            val role = if (control != null) roleOf(control, abilitiesOf(control)) else roleOf(node, abilities)
+            val state = if (control != null) stateOf(control) else stateOf(node)
+            if (keep) out += Pending(node, window, role, label.take(maxLabel), state, abilities)
         } else if (node.visible && node.key !in consumed && node.children.isEmpty()) {
             val t = ownLabel(node)
             if (t.isNotEmpty() && !node.bounds.isEmpty) out += Pending(node, window, "text", t.take(maxLabel), emptyList(), emptySet())
@@ -150,6 +158,18 @@ class ScreenParser(
             .flatMap { c -> c.walk().filter { !(it.clickable || it.editable || it.checkable) }.map(::ownLabel).filter { it.isNotEmpty() }.toList() }
             .joinToString(" · ")
         node.children.forEach { collect(it, window, consumed, out, words.ifEmpty { rowText }) }
+    }
+
+    /** The single checkable, not separately clickable view inside [row], if there's exactly one. */
+    private fun foldableControl(row: UiNode): UiNode? {
+        val found = mutableListOf<UiNode>()
+        fun visit(c: UiNode) {
+            if (c !== row && (c.clickable || c.editable)) return
+            if (c !== row && c.checkable) found += c
+            c.children.forEach(::visit)
+        }
+        visit(row)
+        return found.singleOrNull()?.takeIf { !it.clickable }
     }
 
     private fun abilitiesOf(n: UiNode): Set<Ability> = buildSet {

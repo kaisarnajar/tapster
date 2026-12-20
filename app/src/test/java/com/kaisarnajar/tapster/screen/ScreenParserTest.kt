@@ -118,4 +118,17 @@ class ScreenParserTest {
         val wrapper = node("android.widget.ScrollView", scrollable = true, b = Bounds(0, 0, 1080, 2340), children = listOf(list))
         assertEquals("androidx.recyclerview.widget.RecyclerView", snap(node(children = listOf(wrapper))).mainScrollable()?.className)
     }
+
+    @Test
+    fun rowWithAnUntappableRadioBecomesOneRadio() {
+        fun option(name: String, on: Boolean, x: Int) = node(clickable = true, b = Bounds(x, 800, x + 480, 1010), children = listOf(
+            node("android.widget.TextView", text = name, b = Bounds(x + 40, 840, x + 400, 900)),
+            node("android.widget.RadioButton", checkable = true, checked = on, b = Bounds(x + 200, 910, x + 290, 1000))
+        ))
+        val parsed = ScreenParser().parse(snap(node(children = listOf(option("Light", false, 0), option("Dark", true, 540)))))
+        assertEquals(2, parsed.elements.size)
+        val dark = parsed.elements.single { it.label == "Dark" }
+        assertEquals("radio", dark.role)
+        assertEquals(listOf("on"), dark.state)
+    }
 }
