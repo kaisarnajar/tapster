@@ -48,4 +48,9 @@ class ActionParserTest {
     @Test fun quickSettings() {
         assertEquals(AgentAction.QuickSettings("tiles"), ActionParser.parse("""{"thought":"tiles","action":"quick_settings"}"""))
     }
+
+    @Test fun openingQuickSettingsAsAnAppOpensThePanel() {
+        assertEquals(AgentAction.QuickSettings(""), ActionParser.parse("""{"action":"open_app","app":"Quick settings"}"""))
+        assertEquals(AgentAction.OpenApp("Settings"), ActionParser.parse("""{"action":"open_app","app":"Settings"}"""))
+    }
 }

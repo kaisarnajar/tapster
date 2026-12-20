@@ -60,9 +60,13 @@ object ActionParser {
                     ?: if (name.endsWith("_up")) "up" else "down"
                 AgentAction.Scroll(direction(dirWord), int(o, "element", "index", "id"), thought)
             }
-            "open_app", "open", "launch", "launch_app", "start_app" ->
-                AgentAction.OpenApp(str(o, "app", "app_name", "name_of_app", "package", "target")
-                    ?: str(o, "text") ?: throw ActionParseException("open_app needs \"app\""), thought)
+            "open_app", "open", "launch", "launch_app", "start_app" -> {
+                val app = str(o, "app", "app_name", "name_of_app", "package", "target")
+                    ?: str(o, "text") ?: throw ActionParseException("open_app needs \"app\"")
+                // Quick settings is a panel, not an app: "open_app Quick settings" would launch Settings.
+                if (Regex("""(?i)^\s*(quick\s*(settings|panel)|notification\s*(panel|shade))\s*$""").matches(app)) AgentAction.QuickSettings(thought)
+                else AgentAction.OpenApp(app, thought)
+            }
             "back", "go_back", "press_back" -> AgentAction.Back(thought)
             "home", "go_home", "press_home" -> AgentAction.Home(thought)
             "quick_settings", "open_quick_settings", "quick_panel", "notification_panel", "notifications" -> AgentAction.QuickSettings(thought)
