@@ -40,7 +40,7 @@
     {"id": "stopwatch", "category": "navigation", "task": "Start the stopwatch in the Clock app",
      "setup": ["am force-stop com.sec.android.app.clockpackage"], "confirm": "deny",
      "check": {"screen": "(?i)(pause|lap)"},
-     "teardown": ["am force-stop com.sec.android.app.clockpackage"]},
+     "teardown": ["am broadcast -a com.kaisarnajar.tapster.debug.COMMAND -p com.kaisarnajar.tapster --es cmd tap --es label Stop", "sleep 1", "am broadcast -a com.kaisarnajar.tapster.debug.COMMAND -p com.kaisarnajar.tapster --es cmd tap --es label Reset", "sleep 1", "am force-stop com.sec.android.app.clockpackage"]},
     {"id": "battery_settings", "category": "navigation", "task": "Show me the battery settings",
      "setup": ["am force-stop com.android.settings"], "confirm": "deny",
      "check": {"screen": "(?i)battery"},
