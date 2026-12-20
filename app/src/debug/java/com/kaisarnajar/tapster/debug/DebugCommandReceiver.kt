@@ -77,6 +77,20 @@ class DebugCommandReceiver : BroadcastReceiver() {
                     } finally { pending.finish() }
                 }
             }
+            // Taps the first element whose label is exactly --es label, for eval setup and teardown.
+            "tap" -> {
+                val label = intent.getStringExtra("label").orEmpty()
+                val pending = goAsync()
+                scope.launch {
+                    try {
+                        val screen = bridge.capture() ?: return@launch
+                        val el = com.kaisarnajar.tapster.screen.ScreenParser().parse(screen.snapshot).elements
+                            .firstOrNull { it.label.equals(label, ignoreCase = true) }
+                        val r = el?.let { bridge.perform(com.kaisarnajar.tapster.a11y.DeviceCommand.Tap(it.key), screen) }
+                        Log.i(TAG, "TAP \"$label\" " + (r?.message ?: "not on screen"))
+                    } finally { pending.finish() }
+                }
+            }
             "steps" -> {
                 val runId = intent.getLongExtra("runId", -1)
                 val pending = goAsync()
