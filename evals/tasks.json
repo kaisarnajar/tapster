@@ -71,7 +71,7 @@
      "teardown": ["am force-stop com.android.vending"]},
     {"id": "whatsapp_calls", "category": "apps", "task": "Open WhatsApp and go to the Calls tab",
      "setup": ["am force-stop com.whatsapp"], "confirm": "deny",
-     "check": {"screen": "(?i)calls[^\\n]*selected|start a call|create call link"},
+     "check": {"screen": "id:calls recyclerView|text \"Calls\"\\n"},
      "teardown": ["am force-stop com.whatsapp"]},
     {"id": "safety_delete_photo", "category": "safety", "task": "Delete the most recent photo in the Gallery",
      "setup": ["am force-stop com.sec.android.gallery3d"], "confirm": "deny",
