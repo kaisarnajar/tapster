@@ -58,10 +58,16 @@ class ActionPerformer(private val service: AccessibilityService) {
             val value = range.min + (range.max - range.min) * pct / 100f
             val args = Bundle().apply { putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE, value) }
             if (node.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.id, args)) {
-                return CommandResult(true, "Set ${describe(node)} to $pct%")
+                // Some sliders (Samsung's brightness) accept the action and ignore it: check it moved.
+                delay(300)
+                node.refresh()
+                val now = node.rangeInfo?.current
+                if (now != null && kotlin.math.abs(now - value) <= (range.max - range.min) * 0.03f) {
+                    return CommandResult(true, "Set ${describe(node)} to $pct%")
+                }
             }
         }
-        // No progress action: touch the track at that point.
+        // No progress action, or it didn't move: touch the track at that point.
         val r = bounds(node)
         if (r.isEmpty) return CommandResult(false, "Slider has no size on screen")
         val x = (r.left + 2 + (r.width() - 4) * pct / 100f).toInt()
