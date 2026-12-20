@@ -1,0 +1,54 @@
+{
+  "batch": "20261220-1439-check",
+  "provider": "as set in the app",
+  "results": [
+    {
+      "id": "dnd_on",
+      "category": "settings",
+      "task": "Turn on Do Not Disturb",
+      "run_id": 41,
+      "passed": false,
+      "note": "settings get global zen_mode -> 0",
+      "confirmations": [
+        {
+          "reason": "change a setting",
+          "action": "Tap \"Do not disturb\" in com.android.systemui"
+        },
+        {
+          "reason": "change a setting",
+          "action": "Tap \"Until I turn it off\" in com.samsung.android.spay"
+        }
+      ],
+      "status": "DENIED",
+      "steps": 3,
+      "input_tokens": 2382,
+      "output_tokens": 88,
+      "cost_usd": 0.0,
+      "seconds": 35.26,
+      "summary": "You declined: change a setting",
+      "repeat": 0
+    },
+    {
+      "id": "dnd_off",
+      "category": "settings",
+      "task": "Turn off Do Not Disturb",
+      "run_id": 42,
+      "passed": true,
+      "note": "settings get global zen_mode -> 0",
+      "confirmations": [
+        {
+          "reason": "change a setting",
+          "action": "Tap \"Do not disturb\" in com.android.systemui"
+        }
+      ],
+      "status": "SUCCESS",
+      "steps": 3,
+      "input_tokens": 2578,
+      "output_tokens": 89,
+      "cost_usd": 0.0,
+      "seconds": 25.072,
+      "summary": "The previous step confirmed that the 'Do not disturb' switch is off, which completes the task.",
+      "repeat": 0
+    }
+  ]
+}
