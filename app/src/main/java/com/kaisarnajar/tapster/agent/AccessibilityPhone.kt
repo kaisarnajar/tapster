@@ -20,8 +20,27 @@ class AccessibilityPhone(
 
     private val labels = HashMap<String, String?>()
 
+    /** Uptime of the last action, so the next look waits for the screen to react. */
+    private var actedAt = 0L
+
     override suspend fun observe(): Observation? {
+        // Give the app a moment to start reacting, then wait for its events to go quiet.
+        val sinceAction = android.os.SystemClock.uptimeMillis() - actedAt
+        if (sinceAction < MIN_REACT_MS) kotlinx.coroutines.delay(MIN_REACT_MS - sinceAction)
         bridge.awaitSettled()
+        var obs = read() ?: return null
+        // Mid-transition the tree can be empty; look again a few times before believing it.
+        var tries = 0
+        while (obs.parsed.elements.isEmpty() && tries < 3) {
+            kotlinx.coroutines.delay(700)
+            bridge.awaitSettled()
+            obs = read() ?: return null
+            tries++
+        }
+        return obs
+    }
+
+    private fun read(): Observation? {
         val captured = bridge.capture() ?: return null
         val pkg = captured.snapshot.packageName
         return Observation(captured.snapshot, parser.parse(captured.snapshot, pkg?.let(::appLabel)), captured)
@@ -29,7 +48,7 @@ class AccessibilityPhone(
 
     override suspend fun execute(command: DeviceCommand, on: Observation): CommandResult {
         val screen = on.handle as? CapturedScreen ?: return CommandResult(false, "Screen is out of date")
-        return bridge.perform(command, screen)
+        return bridge.perform(command, screen).also { actedAt = android.os.SystemClock.uptimeMillis() }
     }
 
     override suspend fun screenshot(): ByteArray? {
@@ -40,6 +59,10 @@ class AccessibilityPhone(
         } finally {
             hideOverlay(false)
         }
+    }
+
+    private companion object {
+        const val MIN_REACT_MS = 500L
     }
 
     private fun appLabel(pkg: String): String? = labels.getOrPut(pkg) {
