@@ -1,0 +1,77 @@
+package com.kaisarnajar.tapster.safety
+
+import com.kaisarnajar.tapster.agent.AgentAction
+import com.kaisarnajar.tapster.agent.GateDecision
+import com.kaisarnajar.tapster.agent.Observation
+import com.kaisarnajar.tapster.screen.Bounds
+import com.kaisarnajar.tapster.screen.ScreenParser
+import com.kaisarnajar.tapster.screen.ScreenSnapshot
+import com.kaisarnajar.tapster.screen.UiNode
+import com.kaisarnajar.tapster.screen.UiWindow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SafetyPolicyTest {
+
+    private fun screen(pkg: String, vararg nodes: UiNode): Observation {
+        val root = UiNode(1000, children = nodes.toList())
+        val snap = ScreenSnapshot(pkg, listOf(UiWindow(null, pkg, "APPLICATION", root)), 1080, 2400)
+        return Observation(snap, ScreenParser().parse(snap))
+    }
+
+    private fun button(key: Int, text: String, cls: String = "android.widget.Button", y: Int = key * 100) =
+        UiNode(key, cls, text = text, clickable = true, bounds = Bounds(0, y, 500, y + 90))
+
+    private fun check(o: Observation, a: AgentAction, task: String = "t") = SafetyPolicy().check(a, o, task)
+
+    @Test fun sendButtonNeedsConfirmation() {
+        val o = screen("com.whatsapp", button(1, "Send"))
+        assertEquals(GateDecision.Confirm(RiskKind.SEND.reason), check(o, AgentAction.Tap(1)))
+    }
+
+    @Test fun typingAndEnterInMessengerIsSending() {
+        val field = UiNode(1, "android.widget.EditText", editable = true, clickable = true, hint = "Message", bounds = Bounds(0, 2000, 900, 2100))
+        val o = screen("com.whatsapp", field)
+        assertEquals(GateDecision.Confirm(RiskKind.SEND.reason), check(o, AgentAction.Type(1, "running late", submit = true)))
+        assertEquals(GateDecision.Allow, check(o, AgentAction.Type(1, "running late", submit = false)))
+    }
+
+    @Test fun payAndPriceButtons() {
+        assertEquals(GateDecision.Confirm(RiskKind.PAY.reason), check(screen("com.shop", button(1, "Buy now")), AgentAction.Tap(1)))
+        assertEquals(GateDecision.Confirm(RiskKind.PAY.reason), check(screen("com.shop", button(1, "₹ 499")), AgentAction.Tap(1)))
+    }
+
+    @Test fun deleteNeedsConfirmation() =
+        assertEquals(GateDecision.Confirm(RiskKind.DELETE.reason), check(screen("com.files", button(1, "Delete")), AgentAction.Tap(1)))
+
+    @Test fun anySwitchIsASettingChange() {
+        val sw = UiNode(1, "android.widget.Switch", text = "Do not disturb", clickable = true, checkable = true, bounds = Bounds(0, 0, 500, 90))
+        assertEquals(GateDecision.Confirm(RiskKind.SETTING.reason), check(screen("com.android.settings", sw), AgentAction.Tap(1)))
+    }
+
+    @Test fun ordinaryNavigationIsAllowed() {
+        val o = screen("com.android.settings", button(1, "Notifications", cls = "android.widget.LinearLayout"), button(2, "Search"))
+        assertEquals(GateDecision.Allow, check(o, AgentAction.Tap(1)))
+        assertEquals(GateDecision.Allow, check(o, AgentAction.OpenApp("Settings")))
+        assertEquals(GateDecision.Allow, check(o, AgentAction.Scroll(com.kaisarnajar.tapster.a11y.Direction.DOWN)))
+    }
+
+    @Test fun passwordFieldsAreHandedBack() {
+        val pw = UiNode(1, "android.widget.EditText", editable = true, password = true, bounds = Bounds(0, 0, 500, 90))
+        assertTrue(check(screen("com.bank", pw), AgentAction.Type(1, "secret")) is GateDecision.HandBack)
+        val otp = UiNode(2, "android.widget.EditText", editable = true, hint = "Enter OTP", bounds = Bounds(0, 100, 500, 190))
+        assertTrue(check(screen("com.bank", otp), AgentAction.Type(1, "123456")) is GateDecision.HandBack)
+    }
+
+    @Test fun codeLikeTextIsHandedBackWhenTaskIsAboutCodes() =
+        assertTrue(check(screen("com.x", UiNode(1, "android.widget.EditText", editable = true, bounds = Bounds(0, 0, 9, 9))),
+            AgentAction.Type(1, "482913"), task = "enter the verification code") is GateDecision.HandBack)
+
+    @Test fun approvedOnceInARun() {
+        val policy = SafetyPolicy()
+        val o = screen("com.whatsapp", button(1, "Send"))
+        assertTrue(policy.check(AgentAction.Tap(1), o, "t") is GateDecision.Confirm)
+        assertEquals(GateDecision.Allow, policy.check(AgentAction.Tap(1), o, "t"))
+    }
+}

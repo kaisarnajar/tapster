@@ -45,7 +45,7 @@ class AccessibilityPhone(
     private fun appLabel(pkg: String): String? = labels.getOrPut(pkg) {
         runCatching {
             val pm = context.packageManager
-            pm.getApplicationLabel(pm.getApplicationInfo(pkg, PackageManager.ApplicationInfoFlags.of(0))).toString()
+            pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
         }.getOrNull()
     }
 }
