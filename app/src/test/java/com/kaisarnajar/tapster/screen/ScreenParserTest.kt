@@ -150,4 +150,12 @@ class ScreenParserTest {
         ))))
         assertEquals("[2] slider \"Brightness\" (40%)", parsed.elements[1].line())
     }
+
+    @Test
+    fun galleryCellNamedButtonIsAPhoto() {
+        val cell = node("android.widget.Image", desc = "Button", id = "com.sec.android.gallery3d:id/recycler_view_item", clickable = true,
+            b = Bounds(1, 1027, 270, 1296), children = listOf(node("android.widget.ImageView", id = "com.sec.android.gallery3d:id/thumbnail", b = Bounds(2, 1028, 269, 1295))))
+        val parsed = ScreenParser().parse(snap(node(children = listOf(cell))))
+        assertEquals("[1] image \"photo\"", parsed.elements[0].line())
+    }
 }

@@ -141,12 +141,15 @@ class ScreenParser(
         // A radio or switch folded into its row (below) isn't listed on its own.
         val folded = node.checkable && !node.clickable && node.key in consumed
         if (node.visible && abilities.isNotEmpty() && !node.bounds.isEmpty && !folded) {
-            val own = ownLabel(node)
+            // "Button" or "Image" as a whole name says nothing (Samsung Gallery's photos are all "Button").
+            val own = ownLabel(node).takeUnless { it.trim().lowercase() in ROLE_WORDS }.orEmpty()
             val label = when {
                 own.isNotEmpty() -> own
                 Ability.SCROLL in abilities && Ability.TAP !in abilities -> ""
                 else -> innerText(node, consumed)
-            }.ifEmpty { if (node.checkable) rowText.substringBefore(" · ") else "" }.ifEmpty { idLabel(node.viewId) }
+            }.ifEmpty { if (node.checkable) rowText.substringBefore(" · ") else "" }
+                .ifEmpty { if (looksLikePhoto(node)) "photo" else "" }
+                .ifEmpty { idLabel(node.viewId) }
             if (own.isNotEmpty() && Ability.SCROLL !in abilities) markInner(node, consumed)
             val scrollOnly = abilities == setOf(Ability.SCROLL)
             // Unnamed scroll containers are noise: "scroll down" with no element finds the main list.
@@ -194,6 +197,11 @@ class ScreenParser(
         if (isSlider(n)) add(Ability.ADJUST)
     }
 
+    /** A tappable picture: an image view itself, or a cell with a thumbnail inside. */
+    private fun looksLikePhoto(n: UiNode): Boolean =
+        n.shortClass.lowercase().let { it == "image" || it == "imageview" } ||
+            n.walk().any { it.viewId?.contains("thumbnail", ignoreCase = true) == true }
+
     private fun isSlider(n: UiNode) = n.range != null || n.shortClass.lowercase().let { it.contains("seekbar") || it.contains("slider") }
 
     private fun ownLabel(n: UiNode): String =
@@ -233,6 +241,7 @@ class ScreenParser(
             n.checkable -> "switch"
             c.contains("seekbar") || c.contains("slider") -> "slider"
             c.contains("tab") -> "tab"
+            c == "image" -> "image"
             c.contains("imagebutton") || c.contains("imageview") -> if (Ability.TAP in abilities) "icon" else "image"
             c.contains("button") -> "button"
             Ability.SCROLL in abilities && Ability.TAP !in abilities -> "list"
@@ -269,3 +278,4 @@ class ScreenParser(
 }
 
 private val STATE_WORDS = setOf("on", "off")
+private val ROLE_WORDS = setOf("button", "image", "icon", "item")
