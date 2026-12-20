@@ -89,6 +89,10 @@ def run_task(t, batch, timeout_s):
     shell("input keyevent KEYCODE_HOME")
     for pkg in FRESH_START:
         shell(f"am force-stop {pkg}")
+    # Settings restores its last page, which may belong to another app (battery, routines…).
+    # Open its home page in a cleared task, so the icon brings back the home page.
+    shell("am start -W --activity-clear-task -a android.settings.SETTINGS")
+    shell("input keyevent KEYCODE_HOME")
     for c in t.get("setup", []):
         shell(c)
     time.sleep(1.5)
