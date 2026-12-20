@@ -35,6 +35,7 @@ These rules are code in `SafetyPolicy`, not instructions to the model, so the mo
 
 - **Asks you first** before it sends or posts, calls, pays or buys, deletes or removes, grants a permission, or changes a setting (any switch, checkbox or toggle). A bubble with **Allow** / **Deny** shows over the app you're in.
 - **Never types passwords, PINs or one-time codes.** Password fields, fields that ask for a code, the lock screen, and any secret written in the task itself make it stop and hand the phone back to you.
+- **Leaves Android's permission prompts to you.** Android hides them from accessibility services, and granting a permission is your call, so the run stops and tells you to answer it.
 - **Stop** is always on screen while a task runs.
 - **Every step is logged** in Room: the screen it saw, the prompt, the model's reply, the action, the safety decision, the result, tokens, cost and time. **History → Replay** plays a run back step by step.
 
