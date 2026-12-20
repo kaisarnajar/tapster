@@ -54,8 +54,20 @@ class AccessibilityBridge @Inject constructor() {
     /** Does [command] on [screen]'s live views. */
     suspend fun perform(command: DeviceCommand, screen: CapturedScreen): CommandResult {
         val s = service ?: return CommandResult(false, "Accessibility service is off")
-        return ActionPerformer(s).perform(command, screen)
+        // Touch gestures could land on the overlay; tuck it away while one might be sent.
+        val mayTouch = command is DeviceCommand.Tap || command is DeviceCommand.TapAt ||
+            command is DeviceCommand.LongPress || command is DeviceCommand.Scroll
+        val hider = overlayHider
+        if (mayTouch) hider?.invoke(true)
+        return try {
+            ActionPerformer(s).perform(command, screen)
+        } finally {
+            if (mayTouch) hider?.invoke(false)
+        }
     }
+
+    /** Set by the overlay: hide (true) or show (false) it. */
+    @Volatile var overlayHider: (suspend (Boolean) -> Unit)? = null
 
     /**
      * Waits until the screen has been quiet for [quietMs] (animations done, list loaded), or
