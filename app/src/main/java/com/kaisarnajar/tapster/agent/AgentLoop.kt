@@ -104,8 +104,14 @@ class AgentLoop(
                 }
 
                 // A scroll names its list only as a hint; a wrong number just means "the main list".
-                val action = if (parsedAction is AgentAction.Scroll && parsedAction.element != null && obs.parsed.element(parsedAction.element) == null)
-                    parsedAction.copy(element = null) else parsedAction
+                val action = when {
+                    parsedAction is AgentAction.Scroll && parsedAction.element != null && obs.parsed.element(parsedAction.element) == null ->
+                        parsedAction.copy(element = null)
+                    // A web address only opens on Enter; small models often leave submit off.
+                    parsedAction is AgentAction.Type && !parsedAction.submit && WEB_ADDRESS.matches(parsedAction.text.trim()) ->
+                        parsedAction.copy(submit = true)
+                    else -> parsedAction
+                }
 
                 // Element numbers must be on this screen.
                 val element = when (action) {
@@ -323,3 +329,6 @@ class AgentLoop(
 
     companion object { private const val TAG = "AgentLoop" }
 }
+
+/** Text that is a web address: "wikipedia.org", "https://accounts.google.com/signin". */
+private val WEB_ADDRESS = Regex("""^(https?://)?[\w-]+(\.[\w-]+)*\.[a-z]{2,}(/\S*)?$""", RegexOption.IGNORE_CASE)

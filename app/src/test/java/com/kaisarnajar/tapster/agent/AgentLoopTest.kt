@@ -219,4 +219,11 @@ class AgentLoopTest {
         AgentLoop(phone, model, allow).run("turn on dark mode")
         assertTrue(model.prompts[1], model.prompts[1].contains("changed from (off) to (on)"))
     }
+
+    @Test
+    fun typingAWebAddressPressesEnter() = runBlocking {
+        val phone = FakePhone("settings") { s, _ -> s }
+        AgentLoop(phone, ScriptedModel("""{"action":"type","element":1,"text":"wikipedia.org"}"""), allow).run("open wikipedia")
+        assertTrue(phone.executed.toString(), phone.executed.any { it is DeviceCommand.Type && it.text == "wikipedia.org" && it.submit })
+    }
 }
