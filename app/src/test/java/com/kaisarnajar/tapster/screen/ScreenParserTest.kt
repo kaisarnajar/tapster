@@ -89,4 +89,12 @@ class ScreenParserTest {
         assertTrue(parsed.elements[0].state.contains("password"))
         assertFalse(parsed.text.isEmpty())
     }
+
+    @Test
+    fun unnamedScrollContainersAreLeftOut() {
+        val list = node("androidx.recyclerview.widget.RecyclerView", id = "com.x:id/recycler_view", scrollable = true, b = Bounds(0, 0, 1080, 2000),
+            children = listOf(node("android.widget.TextView", text = "Wi-Fi", clickable = true, b = Bounds(0, 0, 1080, 100))))
+        val parsed = ScreenParser().parse(snap(node(children = listOf(list))))
+        assertEquals(listOf("Wi-Fi"), parsed.elements.map { it.label })
+    }
 }

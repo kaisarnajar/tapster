@@ -125,7 +125,10 @@ class ScreenParser(
                 else -> innerText(node, consumed)
             }.ifEmpty { idLabel(node.viewId) }
             if (own.isNotEmpty() && Ability.SCROLL !in abilities) markInner(node, consumed)
-            val keep = label.isNotEmpty() || Ability.TYPE in abilities || Ability.SCROLL in abilities || node.checkable
+            val scrollOnly = abilities == setOf(Ability.SCROLL)
+            // Unnamed scroll containers are noise: "scroll down" with no element finds the main list.
+            val keep = if (scrollOnly) label.isNotEmpty() && !label.startsWith("id:")
+                else label.isNotEmpty() || Ability.TYPE in abilities || node.checkable
             if (keep) out += Pending(node, window, roleOf(node, abilities), label.take(maxLabel), stateOf(node), abilities)
         } else if (node.visible && node.key !in consumed && node.children.isEmpty()) {
             val t = ownLabel(node)
