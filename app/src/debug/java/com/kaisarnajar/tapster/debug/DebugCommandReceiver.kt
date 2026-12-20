@@ -20,7 +20,7 @@ import javax.inject.Inject
  *
  *   adb shell am broadcast -a com.kaisarnajar.tapster.debug.COMMAND --es cmd run --es task "open the clock app"
  *   cmd = run | stop | allow | deny | dump | download | provider (--es id local|claude|gemini)
- *         steps (--el runId N) | mark (--el runId N --es evalId X --es batch B --ez passed true|false --es note T)
+ *         scroll (--es dir down|up|left|right) | steps (--el runId N) | mark (--el runId N --es evalId X --es batch B --ez passed true|false --es note T)
  *
  * Results are written to logcat under the tag TapsterDebug.
  */
@@ -59,6 +59,22 @@ class DebugCommandReceiver : BroadcastReceiver() {
                     val parsed = com.kaisarnajar.tapster.screen.ScreenParser().parse(captured.snapshot)
                     parsed.text.lines().forEach { Log.i(TAG, "DUMP $it") }
                     Log.i(TAG, "DUMP needsScreenshot=${parsed.needsScreenshot} fingerprint=${parsed.fingerprint}")
+                }
+            }
+            "scroll" -> {
+                val dir = com.kaisarnajar.tapster.a11y.Direction.valueOf(intent.getStringExtra("dir")?.uppercase() ?: "DOWN")
+                val pending = goAsync()
+                scope.launch {
+                    try {
+                        val before = bridge.capture() ?: return@launch
+                        val target = before.snapshot.mainScrollable()
+                        Log.i(TAG, "SCROLL target=${target?.className} ${target?.bounds}")
+                        val r = bridge.perform(com.kaisarnajar.tapster.a11y.DeviceCommand.Scroll(null, dir), before)
+                        kotlinx.coroutines.delay(800)
+                        val p = com.kaisarnajar.tapster.screen.ScreenParser()
+                        val changed = p.parse(before.snapshot).fingerprint != p.parse(bridge.capture()!!.snapshot).fingerprint
+                        Log.i(TAG, "SCROLL ${r.message} changed=$changed")
+                    } finally { pending.finish() }
                 }
             }
             "steps" -> {
