@@ -124,7 +124,7 @@ class AgentLoopTest {
         val model = ScriptedModel(*Array(20) { """{"action":"tap","element":1}""" })
         val r = AgentLoop(phone, model, allow).run("t")
         assertEquals(RunStatus.FAILED, r.status)
-        assertTrue(model.prompts.any { it.contains("did not change the screen") })
+        assertTrue(model.prompts.any { it.contains("has done nothing") })
         assertTrue(phone.executed.contains(DeviceCommand.Back))
     }
 
