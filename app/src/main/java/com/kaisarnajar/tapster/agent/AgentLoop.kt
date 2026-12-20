@@ -74,6 +74,8 @@ class AgentLoop(
 
                 val wantShot = config.screenshots && provider.supportsImages && obs.parsed.needsScreenshot
                 val shot = if (wantShot) phone.screenshot() else null
+                if (step == 1) TaskHints.start(task)?.let { notes += it }
+                TaskHints.reached(task, obs.parsed)?.let { notes += it }
                 val prompt = PromptBuilder.userPrompt(task, step, config.maxSteps, history, obs.parsed, notes, shot != null)
                 notes.clear()
 

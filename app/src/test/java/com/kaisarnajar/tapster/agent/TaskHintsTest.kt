@@ -1,0 +1,39 @@
+package com.kaisarnajar.tapster.agent
+
+import com.kaisarnajar.tapster.screen.Bounds
+import com.kaisarnajar.tapster.screen.ScreenParser
+import com.kaisarnajar.tapster.screen.ScreenSnapshot
+import com.kaisarnajar.tapster.screen.UiNode
+import com.kaisarnajar.tapster.screen.UiWindow
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class TaskHintsTest {
+
+    private fun tiles(vararg t: Pair<String, Boolean>) = ScreenParser().parse(
+        ScreenSnapshot("com.android.systemui", listOf(UiWindow(null, "qs", "APPLICATION", UiNode(1, children = t.mapIndexed { i, (label, on) ->
+            UiNode(i + 2, "android.widget.Switch", text = label, clickable = true, checkable = true, checked = on, bounds = Bounds(0, i * 100, 500, i * 100 + 90))
+        }))), 1080, 2400)
+    )
+
+    @Test fun readsToggleTasks() {
+        assertEquals(setOf("do not disturb", "dnd") to "on", TaskHints.goal("Turn on Do Not Disturb"))
+        assertEquals("off", TaskHints.goal("Turn off auto-rotate")?.second)
+        assertEquals(setOf("flashlight", "torch") to "off", TaskHints.goal("turn the flashlight off"))
+        assertNull(TaskHints.goal("Open the Clock app"))
+    }
+
+    @Test fun pointsToQuickSettingsForItsSwitches() {
+        assertNotNull(TaskHints.start("Turn on dark mode"))
+        assertNull(TaskHints.start("Turn on vibration feedback"))
+    }
+
+    @Test fun saysDoneWhenTheSwitchShowsTheAskedState() {
+        assertNull(TaskHints.reached("Turn on Do Not Disturb", tiles("Do not disturb" to false, "Torch" to true)))
+        assertNotNull(TaskHints.reached("Turn on Do Not Disturb", tiles("Do not disturb" to true)))
+        assertNotNull(TaskHints.reached("Turn on the flashlight", tiles("Torch" to true)))
+        assertNotNull(TaskHints.reached("Turn off auto-rotate", tiles("Auto rotate, Set to portrait" to false)))
+    }
+}
