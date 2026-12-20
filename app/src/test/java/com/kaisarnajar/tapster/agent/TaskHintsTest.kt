@@ -43,4 +43,21 @@ class TaskHintsTest {
         assertNull(TaskHints.recheck("Turn on Do Not Disturb", home, tappedInQuickSettings = false))
         assertNull(TaskHints.recheck("Turn on Do Not Disturb", tiles("Do not disturb" to true), tappedInQuickSettings = true))
     }
+
+    @Test fun readsPageTasks() {
+        assertEquals("about phone", TaskHints.pageGoal("Open About phone in Settings"))
+        assertEquals("battery", TaskHints.pageGoal("Show me the battery settings"))
+        assertEquals("wi fi", TaskHints.pageGoal("Open the Wi-Fi settings page"))
+        assertEquals("calls", TaskHints.pageGoal("Open WhatsApp and go to the Calls tab"))
+        assertNull(TaskHints.pageGoal("Open the Clock app"))
+        assertNull(TaskHints.pageGoal("Open example.com in Chrome"))
+    }
+
+    @Test fun saysDoneWhenThePageTitleMatches() {
+        fun screen(label: String, top: Int) = ScreenParser().parse(ScreenSnapshot("com.android.settings", listOf(UiWindow(null, "s", "APPLICATION",
+            UiNode(1, children = listOf(UiNode(2, "android.widget.TextView", text = label, bounds = Bounds(40, top, 600, top + 80)))))), 1080, 2400))
+        assertNotNull(TaskHints.pageReached("Show me the battery settings", screen("Battery", 200)))
+        assertNull(TaskHints.pageReached("Show me the battery settings", screen("Battery", 1200)))
+        assertNull(TaskHints.pageReached("Show me the battery settings", screen("Battery level", 200)))
+    }
 }

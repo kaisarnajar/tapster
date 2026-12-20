@@ -77,6 +77,7 @@ class AgentLoop(
                 val shot = if (wantShot) phone.screenshot() else null
                 if (step == 1) TaskHints.start(task)?.let { notes += it }
                 TaskHints.reached(task, obs.parsed)?.let { notes += it }
+                TaskHints.pageReached(task, obs.parsed)?.let { notes += it }
                 TaskHints.recheck(task, obs.parsed, tappedInQuickSettings)?.let { notes += it }
                 val prompt = PromptBuilder.userPrompt(task, step, config.maxSteps, history, obs.parsed, notes, shot != null)
                 notes.clear()
@@ -204,7 +205,10 @@ class AgentLoop(
                 recorder.step(runId, record(action.thought, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), gateWord, resultText, outcome.ok, changed, target?.bounds?.toString()))
                 history += StepMemory(step, action.describe() + (target?.label?.let { " \"${it.take(40)}\"" } ?: ""), resultText)
                 current = after
-                if (action is AgentAction.Tap && outcome.ok) stateChangeNote(target, after)?.let { notes += it }
+                if (action is AgentAction.Tap && outcome.ok) (stateChangeNote(target, after) ?: labelChangeNote(target, after))?.let { notes += it }
+                if (action is AgentAction.Type && action.submit && outcome.ok && changed) {
+                    notes += "You submitted \"${action.text}\". If results for it are showing, the search is done: reply done."
+                }
                 if (action is AgentAction.Tap && obs.parsed.packageName == TaskHints.SYSTEM_UI) tappedInQuickSettings = true
 
                 if (action !is AgentAction.Wait) {
@@ -271,6 +275,14 @@ class AgentLoop(
         if (now.state == target.state) return null
         return "${target.role} \"${target.label}\" changed from (${target.state.joinToString(", ")}) to (${now.state.joinToString(", ")}). " +
             "If that is what the task asked for, reply done now and do not tap it again."
+    }
+
+    /** After tapping a button that renames itself (Start → Stop, Play → Pause), say it took effect. */
+    private fun labelChangeNote(target: ScreenElement?, after: Observation): String? {
+        if (target == null || target.label.isBlank() || target.label.length > 30) return null
+        val now = after.parsed.elements.firstOrNull { it.bounds == target.bounds && it.role == target.role } ?: return null
+        if (now.label.isBlank() || now.label == target.label) return null
+        return "\"${target.label}\" now reads \"${now.label}\": your tap took effect. If that is what the task asked for, reply done."
     }
 
     private fun stuckKey(action: AgentAction) =

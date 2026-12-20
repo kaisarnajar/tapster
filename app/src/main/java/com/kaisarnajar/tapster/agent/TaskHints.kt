@@ -1,5 +1,6 @@
 package com.kaisarnajar.tapster.agent
 
+import com.kaisarnajar.tapster.screen.Ability
 import com.kaisarnajar.tapster.screen.ParsedScreen
 
 /**
@@ -59,6 +60,33 @@ object TaskHints {
     }
 
     const val SYSTEM_UI = "com.android.systemui"
+
+    private val page = Regex("""(?:\bopen|\bshow(?: me)?|\bgo to)\s+(?:the\s+)?(.+?)(?:\s+in\s+[\w ]+)?\s*$""", RegexOption.IGNORE_CASE)
+
+    /** The page an "open / show me / go to X" task wants, by its title; null for other tasks. */
+    fun pageGoal(task: String): String? {
+        val last = task.split(Regex("""\s+(?:and|then)\s+""", RegexOption.IGNORE_CASE)).last()
+        val m = page.find(last) ?: return null
+        if (m.groupValues[1].contains('.')) return null  // a web address, not a page title
+        var what = norm(m.groupValues[1])
+        while (true) what = PAGE_WORDS.firstOrNull { what.endsWith(" $it") }?.let { what.removeSuffix(" $it") } ?: break
+        if (what.isEmpty() || what.endsWith(" app")) return null
+        return what
+    }
+
+    /** A note when the title at the top of the screen is the page the task asks for. */
+    fun pageReached(task: String, screen: ParsedScreen): String? {
+        val want = pageGoal(task) ?: return null
+        val title = screen.elements.firstOrNull { e ->
+            e.bounds.top < TITLE_AREA && Ability.TYPE !in e.abilities && norm(e.label) == want
+        } ?: return null
+        return "The screen's title is \"${title.label}\": this looks like the page the task asks for. If it is, reply done."
+    }
+
+    private val PAGE_WORDS = listOf("page", "settings", "screen", "tab", "section")
+
+    /** Titles sit in the top part of the screen, above any list. */
+    private const val TITLE_AREA = 450
 
     private fun norm(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 }
