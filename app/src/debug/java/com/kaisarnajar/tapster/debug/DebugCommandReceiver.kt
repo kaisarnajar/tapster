@@ -19,7 +19,7 @@ import javax.inject.Inject
  * Debug builds only. Drives Tapster from adb; only the shell (which holds DUMP) can send it.
  *
  *   adb shell am broadcast -a com.kaisarnajar.tapster.debug.COMMAND --es cmd run --es task "open the clock app"
- *   cmd = run | stop | allow | deny | download | provider (--es id local|claude|gemini)
+ *   cmd = run | stop | allow | deny | dump | download | provider (--es id local|claude|gemini)
  *
  * Results are written to logcat under the tag TapsterDebug.
  */
@@ -29,6 +29,7 @@ class DebugCommandReceiver : BroadcastReceiver() {
     @Inject lateinit var runner: AgentRunner
     @Inject lateinit var downloads: ModelDownloads
     @Inject lateinit var settings: SettingsRepository
+    @Inject lateinit var bridge: com.kaisarnajar.tapster.a11y.AccessibilityBridge
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -48,6 +49,14 @@ class DebugCommandReceiver : BroadcastReceiver() {
                     } finally {
                         pending.finish()
                     }
+                }
+            }
+            "dump" -> {
+                val captured = bridge.capture()
+                if (captured == null) Log.w(TAG, "DUMP service off") else {
+                    val parsed = com.kaisarnajar.tapster.screen.ScreenParser().parse(captured.snapshot)
+                    parsed.text.lines().forEach { Log.i(TAG, "DUMP $it") }
+                    Log.i(TAG, "DUMP needsScreenshot=${parsed.needsScreenshot} fingerprint=${parsed.fingerprint}")
                 }
             }
             "stop" -> runner.stop()
