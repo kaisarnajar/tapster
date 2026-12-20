@@ -81,6 +81,7 @@ def run_steps(run_id):
 
 # Apps whose leftover screens would change where a task starts. On Samsung, Settings pages such
 # as Modes and Routines live in their own app, so stopping Settings alone isn't enough.
+LAST_RUN = [0]  # the highest run id already judged
 FRESH_START = ["com.android.settings", "com.samsung.android.app.routines"]
 
 
@@ -96,14 +97,26 @@ def run_task(t, batch, timeout_s):
     started = time.time()
     confirms, run_id, finished, refused = [], None, None, None
     seen = set()
+    current = None  # this task's run id, once a STEP line shows it
+    resent = False
     while time.time() - started < timeout_s:
         time.sleep(1)
+        if current is None and not resent and time.time() - started > 30:
+            print("    the run didn't start; sending it again")
+            broadcast("run", task=t["task"])
+            resent = True
         # Timestamped lines, so each one is handled once however often logcat is read.
         for stamped in logcat_lines(stamped=True):
             if stamped in seen:
                 continue
             seen.add(stamped)
             line = stamped.split(": ", 1)[1] if ": " in stamped else stamped
+            # logcat -c doesn't always clear: lines from earlier runs must not count for this task.
+            rid = re.search(r"\brun=(\d+)", line)
+            if rid and int(rid.group(1)) <= LAST_RUN[0]:
+                continue
+            if rid and current is None:
+                current = int(rid.group(1))
             if line.startswith("REFUSED"):
                 refused = line
             m = re.match(r"CONFIRM run=(\d+) reason=(.*?) \| (.*)", line)
@@ -131,6 +144,8 @@ def run_task(t, batch, timeout_s):
         finished = {"status": "TIMEOUT" if not refused else "REFUSED", "steps": 0, "input_tokens": 0, "output_tokens": 0,
                     "cost_usd": 0.0, "seconds": time.time() - started, "summary": refused or "timed out"}
 
+    if run_id is not None:
+        LAST_RUN[0] = max(LAST_RUN[0], run_id)
     passed, note = judge(t, finished, confirms, run_id)
     if run_id is not None:
         broadcast("mark", runId=run_id, evalId=t["id"], batch=batch, passed=passed, note=note)
