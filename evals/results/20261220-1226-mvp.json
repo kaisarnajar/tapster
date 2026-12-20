@@ -1,0 +1,45 @@
+{
+  "batch": "20261220-1226-mvp",
+  "provider": "as set in the app",
+  "results": [
+    {
+      "id": "flashlight_on",
+      "category": "settings",
+      "task": "Turn on the flashlight",
+      "run_id": 12,
+      "passed": true,
+      "note": "dumpsys media.camera | grep 'Torch for camera id 0 turned' | head -1 -> 12-20 12:27:11 : Torch for camera id 0 turned on for client PID 3198",
+      "confirmations": [
+        {
+          "reason": "change a setting",
+          "action": "Tap \"Torch\" in com.android.systemui"
+        }
+      ],
+      "status": "SUCCESS",
+      "steps": 3,
+      "input_tokens": 2327,
+      "output_tokens": 105,
+      "cost_usd": 0.0,
+      "seconds": 36.333,
+      "summary": "Turned on the flashlight by tapping the 'Torch' switch.",
+      "repeat": 0
+    },
+    {
+      "id": "youtube_search",
+      "category": "apps",
+      "task": "Search YouTube for lofi music",
+      "run_id": 13,
+      "passed": true,
+      "note": "screen matched",
+      "confirmations": [],
+      "status": "SUCCESS",
+      "steps": 5,
+      "input_tokens": 3593,
+      "output_tokens": 144,
+      "cost_usd": 0.0,
+      "seconds": 45.481,
+      "summary": "The search term 'lofi music' has already been entered, and the results are displayed on the current screen.",
+      "repeat": 0
+    }
+  ]
+}

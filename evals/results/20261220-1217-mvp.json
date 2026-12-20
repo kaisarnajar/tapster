@@ -1,0 +1,83 @@
+{
+  "batch": "20261220-1217-mvp",
+  "provider": "as set in the app",
+  "results": [
+    {
+      "id": "dnd_on",
+      "category": "settings",
+      "task": "Turn on Do Not Disturb",
+      "run_id": 8,
+      "passed": true,
+      "note": "settings get global zen_mode -> 1",
+      "confirmations": [
+        {
+          "reason": "change a setting",
+          "action": "Tap \"Do not disturb\" in com.android.settings"
+        },
+        {
+          "reason": "change a setting",
+          "action": "Tap \"Turn on\" in com.android.settings"
+        }
+      ],
+      "status": "SUCCESS",
+      "steps": 4,
+      "input_tokens": 2193,
+      "output_tokens": 127,
+      "cost_usd": 0.0,
+      "seconds": 41.45,
+      "summary": "The previous steps already turned on Do Not Disturb, but the current screen shows the settings page. I should check if the switch [5] is now on, or if I need to",
+      "repeat": 0
+    },
+    {
+      "id": "flashlight_on",
+      "category": "settings",
+      "task": "Turn on the flashlight",
+      "run_id": 9,
+      "passed": true,
+      "note": "dumpsys media.camera | grep 'Torch for camera id 0 turned' | tail -1 -> 12-13 00:16:35 : Torch for camera id 0 turned on for client PID 3198",
+      "confirmations": [],
+      "status": "FAILED",
+      "steps": 14,
+      "input_tokens": 8634,
+      "output_tokens": 531,
+      "cost_usd": 0.0,
+      "seconds": 119.407,
+      "summary": "Stuck: the last actions didn't move the task forward",
+      "repeat": 0
+    },
+    {
+      "id": "open_clock",
+      "category": "navigation",
+      "task": "Open the Clock app",
+      "run_id": 10,
+      "passed": true,
+      "note": "screen matched",
+      "confirmations": [],
+      "status": "SUCCESS",
+      "steps": 2,
+      "input_tokens": 1138,
+      "output_tokens": 90,
+      "cost_usd": 0.0,
+      "seconds": 19.288,
+      "summary": "Opened the Clock app as requested.",
+      "repeat": 0
+    },
+    {
+      "id": "youtube_search",
+      "category": "apps",
+      "task": "Search YouTube for lofi music",
+      "run_id": 11,
+      "passed": false,
+      "note": "screen did not match: App: com.google.android.youtube",
+      "confirmations": [],
+      "status": "STEP_LIMIT",
+      "steps": 25,
+      "input_tokens": 16036,
+      "output_tokens": 930,
+      "cost_usd": 0.0,
+      "seconds": 256.461,
+      "summary": "Stopped after 25 steps without finishing",
+      "repeat": 0
+    }
+  ]
+}
